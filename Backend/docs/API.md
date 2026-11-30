@@ -144,19 +144,18 @@ GitHub OAuth callback URL.
 
 ## AI Interview Endpoints
 
-### Generate Interview Questions
+### Retrieve Saved Interview Questions
 **POST** `/ai/generate-questions`
 🔒 **Requires Authentication**
 
-Generate AI-powered interview questions.
+Retrieve active questions from MongoDB for an interview's selected domain,
+subdomain, interview type, and difficulty. This endpoint does not generate
+questions with AI.
 
 **Request Body:**
 ```json
 {
-  "topic": "JavaScript",
-  "difficulty": "intermediate",
-  "type": "technical",
-  "count": 5
+  "interviewId": "interview_id"
 }
 ```
 
@@ -164,20 +163,48 @@ Generate AI-powered interview questions.
 ```json
 {
   "success": true,
-  "questions": [
+  "data": [
     {
-      "id": "q1",
+      "questionId": "question_id",
       "question": "Explain closures in JavaScript",
-      "difficulty": "intermediate",
+      "difficulty": "medium",
       "type": "technical",
-      "expectedTime": 180
+      "expectedAnswer": "A reference answer",
+      "hints": [],
+      "tags": []
     }
-  ],
-  "sessionId": "session_id"
+  ]
 }
 ```
 
-**Rate Limit:** 20 requests per hour
+### Maintain the Manual Question Bank
+
+Add questions to `Backend/data/interviewQuestions.json`, then run
+`npm run seed:interview-questions` from the `Backend` directory. The importer
+upserts the questions into MongoDB and makes them active immediately.
+
+Each entry must include `domain`, `subDomain`, `questionType`, `difficulty`,
+and `question`. Optional fields are `sampleAnswer`, `hints`, `tags`, and
+`expectedDuration` (minutes). For a 30-minute interview, aim for 10 questions
+per domain/subdomain, interview type, and difficulty; easy interviews can use
+up to 12 and hard interviews about 8. The interview uses up to 12 matching
+questions, or fewer if fewer are available. An interview won't start if there
+are no matching active questions.
+
+Example entry:
+```json
+{
+  "domain": "Backend",
+  "subDomain": "Node.js",
+  "questionType": "technical",
+  "difficulty": "medium",
+  "question": "How does the Node.js event loop handle asynchronous I/O?",
+  "sampleAnswer": "Explain the event loop phases and how non-blocking I/O is handled.",
+  "hints": ["Describe the event loop phases"],
+  "tags": ["nodejs", "event-loop"],
+  "expectedDuration": 3
+}
+```
 
 ---
 

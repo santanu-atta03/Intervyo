@@ -2,7 +2,7 @@
 
 import Interview from "../models/Interview.model.js";
 import groqService from "../services/groqService.js";
-import questionGenerator from "../services/questionGenerator.js";
+import { getInterviewQuestions } from "../services/interviewQuestionBank.service.js";
 import {
   consumeCreditForInterview,
   InterviewQuotaExceededError,
@@ -42,9 +42,15 @@ class RealTimeAiInterviewController {
         userId,
       );
 
-      // Generate questions
-      const questions = await questionGenerator.generateQuestions(
+      const actualInterviewType =
+        interview.config.interviewType === "mixed"
+          ? ["behavioral", "technical", "system-design", "coding"][
+              Math.floor(Math.random() * 4)
+            ]
+          : interview.config.interviewType;
+      const questions = await getInterviewQuestions(
         interview.config,
+        actualInterviewType,
       );
       if (!questions?.length) {
         await releaseInterviewCredit(
@@ -54,9 +60,10 @@ class RealTimeAiInterviewController {
           reservedQuota,
         );
         reservedQuota = null;
-        return res.status(500).json({
+        return res.status(503).json({
           success: false,
-          message: "Failed to generate interview questions.",
+          message:
+            "No active questions are available for this domain, subdomain, interview type, and difficulty. Add questions to the MongoDB question bank and try again.",
         });
       }
 
@@ -95,7 +102,7 @@ Return ONLY valid JSON:
             rounds: [
               {
                 roundNumber: 1,
-                roundType: interview.config.interviewType,
+                roundType: actualInterviewType,
                 questions,
                 answers: [],
                 conversationHistory: [
@@ -210,44 +217,20 @@ Return ONLY valid JSON:
         });
       }
 
-      // AI introduces the question naturally
-      const introPrompt = `You are conducting a ${interview.config.interviewType} interview.
-
-Next Question Details:
-- Type: ${currentQuestion.type}
-- Question: "${currentQuestion.question}"
-- Difficulty: ${currentQuestion.difficulty}
-
-Introduce this question naturally:
-1. If it's a coding question, tell them you'll ask them to solve a coding problem
-2. If it's behavioral, ask it conversationally
-3. If it's system design, explain they'll need to design a system
-4. Be encouraging and natural
-
-For CODING questions specifically:
-- Tell them you're sharing a coding problem
-- Mention they can open the code editor when ready
-- Ask the question naturally
-
-Return ONLY valid JSON:
-{
-  "message": "Your natural question introduction (2-3 sentences)",
-  "shouldSpeak": true,
-  "questionType": "${currentQuestion.type}",
-  "shouldShowQuestion": ${currentQuestion.type === "coding" ? "true" : "false"}
-}`;
-
       if (!round.conversationHistory) {
         round.conversationHistory = [];
       }
 
-      const aiIntro = await groqService.generateJSON([
-        { role: "user", content: introPrompt },
-      ]);
+      const isCodingQuestion = currentQuestion.type === "coding";
+      const questionMessage = isCodingQuestion
+        ? "Here is your coding problem. Open the code editor when you're ready."
+        : currentQuestion.question;
 
       round.conversationHistory.push({
         role: "assistant",
-        content: aiIntro.message,
+        content: isCodingQuestion
+          ? `${questionMessage} ${currentQuestion.question}`
+          : questionMessage,
         timestamp: new Date(),
         metadata: {
           type: "question_intro",
@@ -260,12 +243,12 @@ Return ONLY valid JSON:
       res.json({
         success: true,
         data: {
-          aiMessage: aiIntro.message,
+          aiMessage: questionMessage,
           shouldSpeak: true,
           currentQuestionIndex: currentQuestionIndex,
           questionType: currentQuestion.type,
-          question: aiIntro.shouldShowQuestion ? currentQuestion : null,
-          showQuestion: aiIntro.shouldShowQuestion,
+          question: isCodingQuestion ? currentQuestion : null,
+          showQuestion: isCodingQuestion,
           totalQuestions: round.questions.length,
         },
       });

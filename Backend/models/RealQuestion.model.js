@@ -13,16 +13,26 @@ const realQuestionSchema = new mongoose.Schema(
       enum: ["technical", "behavioral", "system-design", "coding", "other"],
       required: true,
     },
+    domain: {
+      type: String,
+      trim: true,
+      index: true,
+    },
+    subDomain: {
+      type: String,
+      trim: true,
+      index: true,
+    },
 
     // Company information
     company: {
       type: String,
-      required: true,
+      default: "General",
       index: true,
     },
     role: {
       type: String,
-      required: true,
+      default: "General",
     },
     level: {
       type: String,
@@ -46,7 +56,7 @@ const realQuestionSchema = new mongoose.Schema(
     },
     interviewDate: {
       type: Date,
-      required: true,
+      default: Date.now,
     },
     location: {
       type: String,
@@ -58,7 +68,6 @@ const realQuestionSchema = new mongoose.Schema(
     submittedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
     },
     submittedAt: {
       type: Date,
@@ -114,6 +123,11 @@ const realQuestionSchema = new mongoose.Schema(
 
     // Additional metadata
     tags: [String],
+    source: {
+      type: String,
+      enum: ["community", "manual"],
+      default: "community",
+    },
     difficulty: {
       type: String,
       enum: ["easy", "medium", "hard", "expert"],
@@ -203,5 +217,12 @@ realQuestionSchema.index({ questionType: 1, company: 1 });
 realQuestionSchema.index({ verified: 1, status: 1 });
 realQuestionSchema.index({ submittedBy: 1 });
 realQuestionSchema.index({ tags: 1 });
+realQuestionSchema.index({
+  domain: 1,
+  subDomain: 1,
+  questionType: 1,
+  difficulty: 1,
+  status: 1,
+});
 
 export default mongoose.model("RealQuestion", realQuestionSchema);

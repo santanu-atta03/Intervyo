@@ -46,6 +46,7 @@ jest.unstable_mockModule("../config/email.js", () => ({
 // Control mocks for Interview and InterviewSession models
 const interviewCreateMock = jest.fn();
 const interviewFindMock = jest.fn();
+const interviewFindByIdMock = jest.fn();
 const interviewFindOneMock = jest.fn();
 const interviewFindOneAndUpdateMock = jest.fn();
 const interviewFindByIdAndUpdateMock = jest.fn();
@@ -56,7 +57,6 @@ const sessionFindOneMock = jest.fn();
 const sessionFindByIdAndUpdateMock = jest.fn();
 const sessionDeleteOneMock = jest.fn();
 const realQuestionFindMock = jest.fn();
-const generateQuestionsMock = jest.fn();
 const consumeCreditForInterviewMock = jest.fn();
 const releaseInterviewCreditMock = jest.fn();
 
@@ -67,6 +67,7 @@ jest.unstable_mockModule("../models/Interview.model.js", () => ({
   default: {
     create: (...args) => interviewCreateMock(...args),
     find: (...args) => interviewFindMock(...args),
+    findById: (...args) => interviewFindByIdMock(...args),
     findOne: (...args) => interviewFindOneMock(...args),
     findOneAndUpdate: (...args) => interviewFindOneAndUpdateMock(...args),
     findByIdAndUpdate: (...args) => interviewFindByIdAndUpdateMock(...args),
@@ -86,12 +87,6 @@ jest.unstable_mockModule("../models/InterviewSession.js", () => ({
 jest.unstable_mockModule("../models/RealQuestion.model.js", () => ({
   default: {
     find: (...args) => realQuestionFindMock(...args),
-  },
-}));
-
-jest.unstable_mockModule("../services/questionGenerator.js", () => ({
-  default: {
-    generateQuestions: (...args) => generateQuestionsMock(...args),
   },
 }));
 
@@ -122,7 +117,6 @@ describe("InterviewController routes", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    generateQuestionsMock.mockReset();
     consumeCreditForInterviewMock.mockResolvedValue({
       plan: "free",
       limit: 3,
@@ -294,6 +288,38 @@ describe("InterviewController routes", () => {
     expect(res.body.message).toMatch(/domain, subDomain, interviewType/i);
   });
 
+  test("POST /api/ai/generate-questions retrieves questions for the saved interview config", async () => {
+    interviewFindByIdMock.mockResolvedValue({
+      config: {
+        domain: "software",
+        subDomain: "Node.js",
+        interviewType: "technical",
+        difficulty: "medium",
+        duration: 30,
+      },
+    });
+
+    const res = await request(app)
+      .post("/api/ai/generate-questions")
+      .send({ interviewId: "interview-from-db" });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data[0]).toMatchObject({
+      questionId: "question-1",
+      question: "Sample question",
+    });
+    expect(realQuestionFindMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        domain: /^software$/i,
+        subDomain: /^Node\.js$/i,
+        questionType: "technical",
+        status: "active",
+        difficulty: "medium",
+      }),
+    );
+  });
+
   test("POST /api/interviews/:id/start consumes one quota and starts a pending interview", async () => {
     const interviewDoc = {
       _id: "int2",
@@ -337,14 +363,12 @@ describe("InterviewController routes", () => {
     expect(res.body.data.currentQuestion).not.toHaveProperty("expectedAnswer");
     expect(realQuestionFindMock).toHaveBeenCalledWith(
       expect.objectContaining({
+        domain: /^software$/i,
+        subDomain: /^Node\.js$/i,
         status: "active",
         difficulty: "medium",
-        questionType: { $in: ["technical", "other"] },
+        questionType: "technical",
       }),
-    );
-    expect(realQuestionFindMock.mock.calls[0][0]).not.toHaveProperty("level");
-    expect(realQuestionFindMock.mock.calls[0][0]).not.toHaveProperty(
-      "sampleAnswer",
     );
     expect(consumeCreditForInterviewMock).toHaveBeenCalledWith(
       expect.any(Object),
@@ -359,7 +383,7 @@ describe("InterviewController routes", () => {
     });
   });
 
-  test("generates questions and starts when the bank has no prewritten match", async () => {
+  test("does not start an interview when its domain has no saved questions", async () => {
     realQuestionFindMock.mockReturnValue({
       lean: jest.fn().mockResolvedValue([]),
     });
@@ -376,46 +400,15 @@ describe("InterviewController routes", () => {
       customQuestionsList: [],
       status: "pending",
     };
-    const generatedQuestions = [
-      {
-        questionId: "generated-question-1",
-        question: "Explain how React rendering works.",
-        type: "technical",
-        difficulty: "easy",
-        expectedAnswer: "A reference answer.",
-      },
-    ];
     interviewFindOneMock.mockResolvedValue(interviewDoc);
-    interviewFindOneAndUpdateMock.mockResolvedValue({
-      ...interviewDoc,
-      status: "in-progress",
-      performance: {},
-    });
-    sessionFindOneMock.mockResolvedValue({
-      _id: "session-bank-empty",
-      interviewId: "int-bank-empty",
-      userId: "user1",
-      conversation: [],
-    });
-    generateQuestionsMock.mockResolvedValue(generatedQuestions);
 
     const res = await request(app).post("/api/interviews/int-bank-empty/start");
 
-    expect(res.statusCode).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.currentQuestion).toMatchObject({
-      questionId: "generated-question-1",
-      question: "Explain how React rendering works.",
-    });
-    expect(generateQuestionsMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        subDomain: "Node.js",
-        interviewType: "technical",
-        difficulty: "medium",
-        questionCount: 10,
-      }),
-    );
-    expect(releaseInterviewCreditMock).not.toHaveBeenCalled();
+    expect(res.statusCode).toBe(503);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toMatch(/no active questions are available/i);
+    expect(interviewFindOneAndUpdateMock).not.toHaveBeenCalled();
+    expect(releaseInterviewCreditMock).toHaveBeenCalled();
   });
 
   test("shuffles the matching question bank before storing the interview set", async () => {

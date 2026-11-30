@@ -668,13 +668,12 @@
 // controllers/interviewController.js
 import Interview from "../models/Interview.model.js";
 import InterviewSession from "../models/InterviewSession.js";
-import RealQuestion from "../models/RealQuestion.model.js";
 import answerEvaluator from "../services/answerEvaluator.js";
 import emotionAnalyzer from "../services/emotionAnalyzer.js";
 import resultsGenerator from "../services/resultsGenerator.js";
-import questionGenerator from "../services/questionGenerator.js";
 import mongoose from "mongoose";
 import groqService from "../services/groqService.js";
+import { getInterviewQuestions } from "../services/interviewQuestionBank.service.js";
 import {
   consumeCreditForInterview,
   InterviewQuotaExceededError,
@@ -699,10 +698,6 @@ function calculatePercentile(score) {
   return 25;
 }
 
-function escapeRegex(value) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 function shuffle(items) {
   const shuffled = [...items];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
@@ -713,31 +708,6 @@ function shuffle(items) {
     ];
   }
   return shuffled;
-}
-
-function toInterviewQuestion(question, index, config) {
-  const questionType =
-    question.questionType === "other" ? "technical" : question.questionType;
-
-  return {
-    questionId: question._id.toString(),
-    question: question.question,
-    type: questionType,
-    difficulty: config.difficulty,
-    expectedAnswer: question.sampleAnswer,
-    hints: question.hints || [],
-    tags: question.tags || [],
-    evaluationCriteria: [
-      "Accuracy against the reference answer",
-      "Completeness",
-      "Clarity",
-    ],
-    metadata: {
-      timeLimit: 180,
-      maxHints: question.hints?.length || 0,
-      skippable: index > 0,
-    },
-  };
 }
 
 class InterviewController {
@@ -989,52 +959,10 @@ class InterviewController {
           }),
         );
       } else {
-        const rolePatterns = [
-          interview.config.subDomain,
-          interview.config.domain,
-        ]
-          .filter(Boolean)
-          .map((value) => new RegExp(escapeRegex(value.trim()), "i"));
-        const questionFilter = {
-          status: "active",
-          difficulty: interview.config.difficulty,
-          questionType: { $in: [actualInterviewType, "other"] },
-          $or: [
-            { role: { $in: rolePatterns } },
-            {
-              tags: {
-                $in: [interview.config.subDomain, interview.config.domain],
-              },
-            },
-          ],
-        };
-        const questionBank = await RealQuestion.find(questionFilter).lean();
-        const averageMinutesPerQuestion =
-          interview.config.difficulty === "easy"
-            ? 2.5
-            : interview.config.difficulty === "hard"
-              ? 3.5
-              : 3;
-        const requestedQuestionCount = Math.min(
-          12,
-          Math.max(
-            1,
-            Math.floor(interview.config.duration / averageMinutesPerQuestion),
-          ),
+        questions = await getInterviewQuestions(
+          interview.config,
+          actualInterviewType,
         );
-        if (questionBank.length) {
-          questions = shuffle(questionBank)
-            .slice(0, requestedQuestionCount)
-            .map((question, index) =>
-              toInterviewQuestion(question, index, interview.config),
-            );
-        } else {
-          questions = await questionGenerator.generateQuestions({
-            ...interview.config,
-            interviewType: actualInterviewType,
-            questionCount: requestedQuestionCount,
-          });
-        }
       }
 
       if (!questions || questions.length === 0) {
@@ -1048,7 +976,7 @@ class InterviewController {
         return res.status(503).json({
           success: false,
           message:
-            "Unable to prepare interview questions right now. Please try again.",
+            "No active questions are available for this domain, subdomain, interview type, and difficulty. Add questions to the MongoDB question bank and try again.",
         });
       }
 

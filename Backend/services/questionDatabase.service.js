@@ -17,6 +17,8 @@ export const submitQuestion = async (userId, questionData) => {
     const {
       question,
       questionType,
+      domain,
+      subDomain,
       company,
       role,
       level,
@@ -35,6 +37,8 @@ export const submitQuestion = async (userId, questionData) => {
     const newQuestion = new RealQuestion({
       question,
       questionType,
+      domain,
+      subDomain,
       company,
       role,
       level: level || "mid",
@@ -50,6 +54,7 @@ export const submitQuestion = async (userId, questionData) => {
       sampleAnswer:
         typeof sampleAnswer === "string" ? sampleAnswer.trim() : "",
       notes,
+      source: "community",
       status: "pending", // Requires verification
     });
 

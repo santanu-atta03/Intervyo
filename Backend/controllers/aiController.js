@@ -3,12 +3,11 @@ import InterviewSession from "../models/InterviewSession.js";
 import { generateCertificate } from "../utils/interviewCertificate.js";
 import User from "../models/User.model.js";
 import {
-  generateInterviewQuestions,
   evaluateAnswer,
-  generateNextQuestion,
   generateOverallFeedback,
 } from "../config/openai.js";
 import { calculateInterviewPlan } from "../utils/interviewConfig.js";
+import { getInterviewQuestions } from "../services/interviewQuestionBank.service.js";
 
 // @desc    Generate initial questions
 // @route   POST /api/ai/generate-questions
@@ -25,11 +24,23 @@ export const generateQuestions = async (req, res) => {
       });
     }
 
-    const questions = await generateInterviewQuestions(
-      interview.role,
-      interview.difficulty,
-      interview.resumeText,
+    const interviewType =
+      interview.config.interviewType === "mixed"
+        ? ["behavioral", "technical", "system-design", "coding"][
+            Math.floor(Math.random() * 4)
+          ]
+        : interview.config.interviewType;
+    const questions = await getInterviewQuestions(
+      interview.config,
+      interviewType,
     );
+    if (!questions.length) {
+      return res.status(503).json({
+        success: false,
+        message:
+          "No active questions are available for this domain, subdomain, interview type, and difficulty.",
+      });
+    }
 
     res.json({
       success: true,
@@ -39,7 +50,7 @@ export const generateQuestions = async (req, res) => {
     console.error("Generate questions error:", error);
     res.status(500).json({
       success: false,
-      message: "Error generating questions",
+      message: "Error retrieving saved questions",
       error: error.message,
     });
   }
@@ -237,12 +248,23 @@ export const getNextQuestion = async (req, res) => {
       });
     }
 
-    // Generate next question based on conversation
-    const nextQuestion = await generateNextQuestion(
-      session.conversation,
-      session.interviewId.role,
-      session.interviewId.difficulty,
-    );
+    const interview = session.interviewId;
+    if (!interview) {
+      return res.status(404).json({
+        success: false,
+        message: "Interview not found for this session.",
+      });
+    }
+
+    const currentRound = interview.rounds?.[interview.rounds.length - 1];
+    const answerCount = currentRound?.answers?.length || 0;
+    const nextQuestion = currentRound?.questions?.[answerCount];
+    if (!nextQuestion) {
+      return res.status(404).json({
+        success: false,
+        message: "No further saved interview questions are available.",
+      });
+    }
 
     res.json({
       success: true,
@@ -252,7 +274,7 @@ export const getNextQuestion = async (req, res) => {
     console.error("Get next question error:", error);
     res.status(500).json({
       success: false,
-      message: "Error generating next question",
+      message: "Error retrieving next saved question",
       error: error.message,
     });
   }

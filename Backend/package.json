@@ -8,7 +8,8 @@
     "dev": "nodemon index.js",
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test jest",
     "seed:topics": "node scripts/seedTopics.js",
-    "seed:blogs": "node scripts/seedBlogs.js"
+    "seed:blogs": "node scripts/seedBlogs.js",
+    "seed:interview-questions": "node scripts/seedInterviewQuestions.js"
   },
   "keywords": [],
   "author": "",
