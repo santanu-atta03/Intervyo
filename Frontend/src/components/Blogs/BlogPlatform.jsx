@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Search, Plus, TrendingUp, Clock, Eye, Heart, MessageCircle,
   Tag, User, Calendar, Edit, Trash2, Share2, Bookmark, Filter,
   ChevronRight, Sparkles, X, ArrowLeft, Send, MoreVertical, Star,
-  BookOpen
+  BookOpen, ArrowUp, Copy, Check
 } from 'lucide-react';
 import { AnimatePresence, motion as Motion } from "framer-motion";
 import { useScroll, useSpring } from 'framer-motion';
@@ -571,23 +571,22 @@ const BLOG_CSS = `
 .blog-detail {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 48px 0 80px;
+  padding: 40px 32px 80px;
 }
 
 .blog-detail-article {
-  border: 1px solid var(--blog-hairline-soft);
   background: var(--blog-canvas);
-  box-shadow: 0 22px 70px rgba(17, 17, 17, .06);
 }
 
 .blog-detail-cover {
-  height: clamp(300px, 42vw, 560px);
+  height: clamp(220px, 38vw, 460px);
   overflow: hidden;
   position: relative;
   display: grid;
   place-items: center;
   background: var(--blog-ink);
   color: var(--blog-on-ink);
+  margin-bottom: clamp(34px, 5vw, 58px);
 }
 
 .blog-detail-cover span {
@@ -603,7 +602,12 @@ const BLOG_CSS = `
 }
 
 .blog-detail-body {
-  padding: clamp(28px, 6vw, 76px);
+  padding: 0;
+}
+
+.blog-detail-header {
+  max-width: 880px;
+  margin: 0 auto;
 }
 
 .blog-detail-author {
@@ -611,7 +615,7 @@ const BLOG_CSS = `
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  margin-bottom: 28px;
+  margin-top: 28px;
 }
 
 .blog-detail-author-info {
@@ -623,127 +627,442 @@ const BLOG_CSS = `
 .blog-detail-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 18px;
   margin-top: 6px;
   color: var(--blog-mute);
   font-size: 12px;
 }
 
+.blog-detail-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .blog-detail-title {
-  margin: 0;
+  max-width: 850px;
+  margin: 18px 0 0;
   color: var(--blog-ink);
-  font-size: clamp(34px, 6vw, 62px);
+  font-size: clamp(36px, 5.5vw, 68px);
   font-weight: 500;
-  line-height: .98;
-  letter-spacing: -.055em;
+  line-height: 1.06;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+
+.blog-detail-excerpt {
+  max-width: 740px;
+  margin: 18px 0 0;
+  color: var(--blog-mute);
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.65;
+}
+
+.blog-detail-tags {
+  margin-top: 0;
+}
+
+.blog-reading-layout {
+  display: grid;
+  grid-template-columns: minmax(160px, 200px) minmax(0, 760px);
+  justify-content: center;
+  gap: clamp(36px, 6vw, 88px);
+  margin-top: clamp(42px, 6vw, 68px);
+}
+
+.blog-reading-layout.is-without-toc {
+  grid-template-columns: minmax(0, 760px);
+}
+
+.blog-toc {
+  align-self: start;
+  position: sticky;
+  top: 100px;
+  min-width: 0;
+  color: var(--blog-mute);
+}
+
+.blog-toc summary {
+  padding: 0 0 12px;
+  color: var(--blog-ink);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  list-style: none;
+  text-transform: uppercase;
+}
+
+.blog-toc summary::-webkit-details-marker {
+  display: none;
+}
+
+.blog-toc summary::after {
+  content: "+";
+  float: right;
+  color: var(--blog-mute);
+}
+
+.blog-toc[open] summary::after {
+  content: "−";
+}
+
+.blog-toc-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blog-toc-link {
+  display: block;
+  padding: 6px 0 6px 12px;
+  border-left: 1px solid var(--blog-hairline-soft);
+  color: var(--blog-mute);
+  font-size: 13px;
+  line-height: 1.45;
+  text-decoration: none;
+  transition: color .2s ease, border-color .2s ease;
+}
+
+.blog-toc-link:hover,
+.blog-toc-link.is-active {
+  border-left-color: var(--blog-ink);
+  color: var(--blog-ink);
+}
+
+.blog-toc-link.is-level-3 {
+  padding-left: 22px;
+}
+
+.blog-toc-link.is-level-4 {
+  padding-left: 32px;
+  font-size: 12px;
 }
 
 .blog-detail-content {
-  max-width: 920px;
-  margin: 38px auto 0;
-  padding-top: 38px;
-  border-top: 1px solid var(--blog-hairline-soft);
+  min-width: 0;
+  max-width: 760px;
+  margin: 0;
   color: var(--blog-ink);
-  font-size: 18px;
-  line-height: 1.85;
+  font-size: clamp(17px, 1.5vw, 18px);
+  line-height: 1.82;
+  overflow-wrap: anywhere;
+}
+
+.blog-detail-content > :first-child {
+  margin-top: 0;
 }
 
 .blog-content-block {
-  margin: 0 0 24px;
+  margin: 0 0 1.2em;
+  line-height: 1.82;
 }
 
 .blog-content-heading,
-.blog-content-subheading {
-  margin: 42px 0 16px;
+.blog-content-subheading,
+.blog-content-tertiary-heading {
+  scroll-margin-top: 100px;
   color: var(--blog-ink);
-  line-height: 1.2;
+  line-height: 1.24;
   letter-spacing: -.035em;
+  text-wrap: balance;
 }
 
 .blog-content-heading {
+  margin: 2.8em 0 .65em;
   font-size: clamp(27px, 3vw, 36px);
   font-weight: 500;
 }
 
 .blog-content-subheading {
+  margin: 2.2em 0 .55em;
   font-size: clamp(21px, 2.4vw, 27px);
   font-weight: 500;
 }
 
+.blog-content-tertiary-heading {
+  margin: 1.8em 0 .5em;
+  font-size: clamp(18px, 2vw, 21px);
+  font-weight: 600;
+}
+
 .blog-content-list {
   display: grid;
-  gap: 10px;
-  margin: 0 0 28px;
-  padding-left: 26px;
+  gap: .55em;
+  margin: 1.25em 0 1.55em;
+  padding-left: 1.5em;
 }
 
 .blog-content-list li {
-  padding-left: 5px;
+  padding-left: .35em;
+}
+
+.blog-content-list li::marker {
+  color: var(--blog-mute);
 }
 
 .blog-content-quote {
-  margin: 34px 0;
-  padding: 8px 0 8px 24px;
+  margin: 2em 0;
+  padding: 20px 24px;
   border-left: 3px solid var(--blog-ink);
+  background: var(--blog-cloud);
   color: var(--blog-ink);
-  font-size: 22px;
-  line-height: 1.55;
+  font-size: clamp(19px, 2.4vw, 22px);
+  line-height: 1.6;
 }
 
 .blog-content-callout {
-  margin: 32px 0;
-  padding: 22px 26px;
+  margin: 2em 0;
+  padding: 20px 24px;
   border-left: 3px solid var(--blog-ink);
   background: var(--blog-cloud);
   color: var(--blog-ink);
 }
 
 .blog-content-image {
-  margin: 36px 0;
+  margin: 2.4em 0;
 }
 
 .blog-content-image img {
-  width: 100%;
-  max-height: 620px;
+  width: 90%;
+  max-height: 520px;
+  height: auto;
+  margin: 0 auto;
   display: block;
-  object-fit: cover;
+  object-fit: contain;
+  border-radius: 4px;
+
+  /* Smooth fade at the bottom */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    black 65%,
+    transparent 100%
+  );
+
+  mask-image: linear-gradient(
+    to bottom,
+    black 0%,
+    black 65%,
+    transparent 100%
+  );
 }
 
 .blog-content-image figcaption {
-  margin-top: 10px;
+  max-width: 90%;
+  margin: 12px auto 0;
   color: var(--blog-mute);
   font-size: 13px;
+  line-height: 1.55;
+}
+
+.blog-code-block {
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 2em 0;
+  border: 1px solid var(--blog-hairline-soft);
+  border-radius: 4px;
+  background: var(--blog-cloud);
+}
+
+.blog-code-toolbar {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px 6px 16px;
+  border-bottom: 1px solid var(--blog-hairline-soft);
+  color: var(--blog-mute);
+  font-size: 11px;
+}
+
+.blog-code-copy {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--blog-ink);
+  font-size: 12px;
+}
+
+.blog-code-copy:hover {
+  background: var(--blog-hairline-soft);
 }
 
 .blog-content-code {
-  overflow-x: auto;
-  margin: 28px 0;
-  padding: 22px;
-  background: var(--blog-cloud);
+  max-width: 100%;
+  margin: 0;
+  padding: 18px 20px;
+  overflow: auto;
   color: var(--blog-ink);
   font-size: 14px;
   line-height: 1.65;
+  tab-size: 2;
+}
+
+.blog-content-code code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
+}
+
+.blog-content-table-wrap {
+  max-width: 100%;
+  margin: 2em 0;
+  overflow-x: auto;
+  border: 1px solid var(--blog-hairline-soft);
+}
+
+.blog-content-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88em;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.blog-content-table th,
+.blog-content-table td {
+  min-width: 120px;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--blog-hairline-soft);
+  vertical-align: top;
+}
+
+.blog-content-table th {
+  background: var(--blog-cloud);
+  font-weight: 600;
+}
+
+.blog-content-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.blog-detail-content a {
+  color: var(--blog-ink);
+  text-decoration-color: var(--blog-mute);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+  transition: text-decoration-color .2s ease;
+}
+
+.blog-detail-content a:hover {
+  text-decoration-color: var(--blog-ink);
+}
+
+.blog-detail-content a:focus-visible {
+  outline: 2px solid var(--blog-ink);
+  outline-offset: 3px;
 }
 
 .blog-content-divider {
-  margin: 38px 0;
+  margin: 2.5em 0;
   border: 0;
   border-top: 1px solid var(--blog-hairline-soft);
 }
 
 .blog-detail-actions {
+  max-width: 760px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 30px;
+  margin: 42px auto 0;
   padding-top: 22px;
   border-top: 1px solid var(--blog-hairline-soft);
 }
 
+.blog-related {
+  max-width: 760px;
+  margin: 48px auto 0;
+}
+
+.blog-related h2 {
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -.02em;
+}
+
+.blog-related-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+
+.blog-related-item {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--blog-hairline-soft);
+  background: var(--blog-canvas);
+  color: var(--blog-ink);
+  text-align: left;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+
+.blog-related-item:hover {
+  border-color: var(--blog-hairline);
+  background: var(--blog-cloud);
+}
+
+.blog-related-item strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.blog-related-item span {
+  display: block;
+  margin-top: 8px;
+  color: var(--blog-mute);
+  font-size: 11px;
+}
+
 .blog-comments {
+  max-width: 760px;
+  margin-right: auto;
+  margin-left: auto;
   margin-top: 42px;
   padding-top: 30px;
   border-top: 1px solid var(--blog-hairline-soft);
+}
+
+.blog-back-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--blog-hairline);
+  border-radius: 50%;
+  background: var(--blog-canvas);
+  color: var(--blog-ink);
+  box-shadow: 0 4px 16px rgba(17, 17, 17, .12);
+  transition: background-color .2s ease, transform .2s ease;
+}
+
+.blog-back-to-top:hover {
+  transform: translateY(-2px);
+  background: var(--blog-cloud);
+}
+
+.blog-reading-progress {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 100;
+  height: 3px;
+  background: var(--blog-ink);
+  transform-origin: left;
 }
 
 .blog-comment-form {
@@ -909,7 +1228,16 @@ const BLOG_CSS = `
     grid-template-columns: 1fr;
   }
 
+  .blog-reading-layout,
+  .blog-reading-layout.is-without-toc {
+    grid-template-columns: minmax(0, 760px);
+  }
+
   .blog-sidebar {
+    position: static;
+  }
+
+  .blog-toc {
     position: static;
   }
 }
@@ -918,6 +1246,38 @@ const BLOG_CSS = `
   .blog-container {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  .blog-header-inner {
+    gap: 8px;
+  }
+
+  .blog-brand {
+    min-width: 0;
+    gap: 7px;
+  }
+
+  .blog-brand > span {
+    min-width: 0;
+  }
+
+  .blog-brand-name {
+    font-size: 13px;
+  }
+
+  .blog-brand-subtitle {
+    display: none;
+  }
+
+  .blog-header-actions {
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  .blog-header-actions .blog-btn {
+    min-height: 40px;
+    padding: 0 11px;
+    font-size: 12px;
   }
 
   .blog-page-intro,
@@ -935,34 +1295,89 @@ const BLOG_CSS = `
     grid-template-columns: 1fr;
   }
 
-  .blog-detail-body,
   .blog-editor-card {
     padding: 24px 17px;
   }
 
+  .blog-detail {
+    padding: 24px 16px 60px;
+  }
+
   .blog-detail-cover {
-    height: 190px;
+    height: clamp(180px, 54vw, 300px);
   }
 
   .blog-card-body {
     padding: 21px;
   }
 
+  .blog-detail-title {
+    font-size: clamp(34px, 10vw, 46px);
+    line-height: 1.08;
+  }
+
+  .blog-detail-excerpt {
+    font-size: 17px;
+  }
+
+  .blog-detail-author {
+    gap: 14px;
+    margin-top: 22px;
+  }
+
+  .blog-detail-meta {
+    gap: 8px 12px;
+    font-size: 11px;
+  }
+
+  .blog-reading-layout {
+    gap: 24px;
+    margin-top: 34px;
+  }
+
   .blog-detail-content {
-    font-size: 16px;
+    font-size: 17px;
+    line-height: 1.78;
+  }
+
+  .blog-content-image img,
+  .blog-content-image figcaption {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .blog-content-code {
+    padding: 15px;
+    font-size: 13px;
+  }
+
+  .blog-content-quote,
+  .blog-content-callout {
+    padding: 17px 18px;
+  }
+
+  .blog-back-to-top {
+    right: 16px;
+    bottom: 16px;
   }
 
   .blog-content-quote {
     font-size: 19px;
   }
 
-  .blog-detail-title {
-    font-size: 38px;
-  }
-
   .blog-header-inner {
     padding-left: 16px;
     padding-right: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .blog-header-actions .blog-btn {
+    width: 40px;
+    min-width: 40px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
   }
 }
 
@@ -976,10 +1391,13 @@ const BLOG_CSS = `
 }
 `;
 
-const ReadingProgressBar = () => {
-  const { scrollYProgress } = useScroll();
+const ReadingProgressBar = ({ target }) => {
+  const { scrollYProgress } = useScroll({
+    target,
+    offset: ["start start", "end end"],
+  });
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
-  return <Motion.div className="fixed top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-500 via-purple-500 to-cyan-500 z-[100] origin-left" style={{ scaleX }} />;
+  return <Motion.div className="blog-reading-progress" style={{ scaleX }} aria-hidden="true" />;
 };
 // ============================================
 // MAIN BLOG PAGE
@@ -1176,6 +1594,8 @@ const blogTheme = theme === "dark" ? "dark" : "light";
       <BlogDetail
         blog={selectedBlog}
         currentUser={currentUser}
+        relatedBlogs={getRelatedBlogs(selectedBlog, blogs, featuredBlogs)}
+        onViewBlog={viewBlog}
         onBack={() => {
           setCurrentPage("list");
           navigate("/blog");
@@ -1263,10 +1683,11 @@ function BlogHeader({ onCreateBlog, onBack }) {
           <button
             type="button"
             className="blog-btn blog-btn-primary"
+            aria-label="Write article"
             onClick={onCreateBlog}
           >
             <Plus size={16} />
-            Write article
+            <span>Write article</span>
           </button>
         </div>
       </div>
@@ -1665,37 +2086,183 @@ function getEditorPreviewContent(content) {
   }
 }
 
-function BlogContent({ content }) {
+function getArticleHeadings(content) {
+  if (!Array.isArray(content)) return [];
+
+  return content.flatMap((block, index) => {
+    if (!block || typeof block !== "object" || typeof block.text !== "string") {
+      return [];
+    }
+
+    const level = {
+      heading: 2,
+      subheading: 3,
+      subsubheading: 4,
+    }[block.type];
+
+    if (!level || !block.text.trim()) return [];
+    const slug = block.text
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, "")
+      .trim()
+      .replace(/\s+/g, "-");
+
+    return [{
+      id: `blog-section-${index}-${slug || "section"}`,
+      index,
+      level,
+      text: block.text,
+    }];
+  });
+}
+
+function getRelatedBlogs(blog, blogs, featuredBlogs) {
+  const currentId = String(blog._id || blog.slug);
+  const seen = new Set([currentId]);
+  const candidates = [...featuredBlogs, ...blogs].filter((candidate) => {
+    const id = String(candidate._id || candidate.slug);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  const tags = new Set(Array.isArray(blog.tags) ? blog.tags : []);
+  const matching = candidates.filter((candidate) =>
+    (candidate.tags || []).some((tag) => tags.has(tag)),
+  );
+
+  return (matching.length ? matching : candidates).slice(0, 3);
+}
+
+function safeLinkHref(href) {
+  if (typeof href !== "string") return null;
+  const value = href.trim();
+  return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(value) ? value : null;
+}
+
+function renderInlineLinks(text, keyPrefix) {
+  if (typeof text !== "string") return text ?? "";
+
+  const linkPattern = /\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+|\/(?!\/)[^\s)]*|#[^\s)]*)\)/g;
+  const parts = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = linkPattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const href = safeLinkHref(match[2]);
+    parts.push(href ? (
+      <a
+        key={`${keyPrefix}-link-${match.index}`}
+        href={href}
+        {...(/^https?:\/\//i.test(href) ? { target: "_blank", rel: "noreferrer" } : {})}
+      >
+        {match[1]}
+      </a>
+    ) : match[0]);
+    lastIndex = linkPattern.lastIndex;
+  }
+
+  if (lastIndex < text.length) parts.push(text.slice(lastIndex));
+  return parts.length ? parts : text;
+}
+
+function renderListItem(item, key) {
+  const itemText = typeof item === "string" ? item : item?.text || item?.label || "";
+  const children = Array.isArray(item?.items) ? item.items : [];
+  const NestedList = item?.ordered ? "ol" : "ul";
+
+  return (
+    <li key={key}>
+      {renderInlineLinks(itemText, key)}
+      {children.length > 0 && (
+        <NestedList className="blog-content-list">
+          {children.map((child, index) => renderListItem(child, `${key}-${index}`))}
+        </NestedList>
+      )}
+    </li>
+  );
+}
+
+function BlogCodeBlock({ code, language }) {
+  const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState("");
+  const resetCopiedTimer = useRef(null);
+
+  useEffect(() => () => window.clearTimeout(resetCopiedTimer.current), []);
+
+  const handleCopy = async () => {
+    setCopyError("");
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard access is unavailable in this browser.");
+      }
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.clearTimeout(resetCopiedTimer.current);
+      resetCopiedTimer.current = window.setTimeout(() => setCopied(false), 1800);
+    } catch (error) {
+      setCopyError(error.message || "Unable to copy code.");
+    }
+  };
+
+  return (
+    <div className="blog-code-block">
+      <div className="blog-code-toolbar">
+        <span>{language || "Code"}</span>
+        <button
+          type="button"
+          className="blog-code-copy"
+          onClick={handleCopy}
+          aria-label={copyError || (copied ? "Code copied" : "Copy code")}
+          aria-live="polite"
+        >
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+          {copyError || (copied ? "Copied" : "Copy")}
+        </button>
+      </div>
+      <pre className="blog-content-code">
+        <code>{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+function BlogContent({ content, headings }) {
   if (typeof content === "string") {
-    return <p className="blog-content-block">{content}</p>;
+    return <p className="blog-content-block">{renderInlineLinks(content, "article")}</p>;
   }
   if (!Array.isArray(content)) return null;
 
   return content.map((block, index) => {
     if (!block || typeof block !== "object") return null;
     const key = `${block.type}-${index}`;
+    const heading = headings.find((item) => item.index === index);
 
     switch (block.type) {
       case "heading":
-        return <h2 className="blog-content-heading" key={key}>{block.text}</h2>;
+        return <h2 className="blog-content-heading" id={heading?.id} key={key}>{renderInlineLinks(block.text, key)}</h2>;
       case "subheading":
-        return <h3 className="blog-content-subheading" key={key}>{block.text}</h3>;
+        return <h3 className="blog-content-subheading" id={heading?.id} key={key}>{renderInlineLinks(block.text, key)}</h3>;
+      case "subsubheading":
+        return <h4 className="blog-content-tertiary-heading" id={heading?.id} key={key}>{renderInlineLinks(block.text, key)}</h4>;
       case "paragraph":
-        return <p className="blog-content-block" key={key}>{block.text}</p>;
+        return <p className="blog-content-block" key={key}>{renderInlineLinks(block.text, key)}</p>;
       case "list": {
         const ListTag = block.ordered ? "ol" : "ul";
         return (
           <ListTag className="blog-content-list" key={key}>
-            {(Array.isArray(block.items) ? block.items : []).map((item, itemIndex) => (
-              <li key={`${key}-${itemIndex}`}>{item}</li>
-            ))}
+            {(Array.isArray(block.items) ? block.items : []).map((item, itemIndex) =>
+              renderListItem(item, `${key}-${itemIndex}`),
+            )}
           </ListTag>
         );
       }
       case "quote":
-        return <blockquote className="blog-content-quote" key={key}>{block.text}</blockquote>;
+        return <blockquote className="blog-content-quote" key={key}>{renderInlineLinks(block.text, key)}</blockquote>;
       case "callout":
-        return <aside className="blog-content-callout" key={key}>{block.text}</aside>;
+        return <aside className="blog-content-callout" key={key}>{renderInlineLinks(block.text, key)}</aside>;
       case "image":
         return block.src ? (
           <figure className="blog-content-image" key={key}>
@@ -1704,16 +2271,46 @@ function BlogContent({ content }) {
           </figure>
         ) : null;
       case "code":
+        return <BlogCodeBlock key={key} code={block.code || block.text || ""} language={block.language} />;
+      case "table": {
+        const headers = Array.isArray(block.headers) ? block.headers : [];
+        const rows = Array.isArray(block.rows) ? block.rows : [];
         return (
-          <pre className="blog-content-code" key={key}>
-            <code>{block.code || block.text}</code>
-          </pre>
+          <div className="blog-content-table-wrap" key={key} role="region" aria-label="Scrollable table" tabIndex={0}>
+            <table className="blog-content-table">
+              {headers.length > 0 && (
+                <thead>
+                  <tr>{headers.map((cell, cellIndex) => <th key={`${key}-head-${cellIndex}`}>{renderInlineLinks(cell, `${key}-head-${cellIndex}`)}</th>)}</tr>
+                </thead>
+              )}
+              <tbody>
+                {rows.map((row, rowIndex) => (
+                  <tr key={`${key}-row-${rowIndex}`}>
+                    {(Array.isArray(row) ? row : [row]).map((cell, cellIndex) => (
+                      <td key={`${key}-${rowIndex}-${cellIndex}`}>{renderInlineLinks(cell, `${key}-${rowIndex}-${cellIndex}`)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         );
+      }
+      case "link": {
+        const href = safeLinkHref(block.href || block.url);
+        return href ? (
+          <p className="blog-content-block" key={key}>
+            <a href={href} {...(/^https?:\/\//i.test(href) ? { target: "_blank", rel: "noreferrer" } : {})}>
+              {block.text || href}
+            </a>
+          </p>
+        ) : null;
+      }
       case "divider":
         return <hr className="blog-content-divider" key={key} />;
       default:
         return block.text ? (
-          <p className="blog-content-block" key={key}>{block.text}</p>
+          <p className="blog-content-block" key={key}>{renderInlineLinks(block.text, key)}</p>
         ) : null;
     }
   });
@@ -1722,7 +2319,7 @@ function BlogContent({ content }) {
 // ============================================
 // BLOG DETAIL PAGE
 // ============================================
-function BlogDetail({ blog, currentUser, onBack, onEdit }) {
+function BlogDetail({ blog, currentUser, relatedBlogs, onViewBlog, onBack, onEdit }) {
   const [liked, setLiked] = useState(Boolean(blog.liked));
   const [likesCount, setLikesCount] = useState(
     blog.likesCount ?? blog.likes?.length ?? 0,
@@ -1732,6 +2329,42 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
   );
   const [newComment, setNewComment] = useState("");
   const [interactionError, setInteractionError] = useState("");
+  const [activeSectionId, setActiveSectionId] = useState("");
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [tocOpen, setTocOpen] = useState(() =>
+    window.matchMedia("(min-width: 1001px)").matches,
+  );
+  const readingRef = useRef(null);
+  const headings = useMemo(() => getArticleHeadings(blog.content), [blog.content]);
+
+  useEffect(() => {
+    if (headings.length === 0) return undefined;
+    setActiveSectionId(headings[0].id);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visibleHeading = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (visibleHeading) setActiveSectionId(visibleHeading.target.id);
+      },
+      { rootMargin: "-15% 0px -70% 0px", threshold: 0 },
+    );
+
+    headings.forEach(({ id }) => {
+      const heading = document.getElementById(id);
+      if (heading) observer.observe(heading);
+    });
+
+    return () => observer.disconnect();
+  }, [headings]);
+
+  useEffect(() => {
+    const updateBackToTopVisibility = () => setShowBackToTop(window.scrollY > 800);
+    updateBackToTopVisibility();
+    window.addEventListener("scroll", updateBackToTopVisibility, { passive: true });
+    return () => window.removeEventListener("scroll", updateBackToTopVisibility);
+  }, []);
 
   useEffect(() => {
     const userId = currentUser?._id || currentUser?.id;
@@ -1800,6 +2433,7 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
 
   return (
     <main className="blog-detail">
+      <ReadingProgressBar target={readingRef} />
       <Helmet>
         <title>{blog.title} | Intervyo</title>
         <meta
@@ -1841,65 +2475,94 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
         </div>
 
         <div className="blog-detail-body">
-          <div className="blog-detail-author">
-            <div className="blog-detail-author-info">
-              <span className="blog-avatar">
-                {blog.author?.avatar ||
-                  blog.author?.name?.charAt(0) ||
-                  "U"}
-              </span>
+          <header className="blog-detail-header">
+            {(blog.tags || []).length > 0 && (
+              <div className="blog-tags blog-detail-tags" aria-label="Article topics">
+                {(blog.tags || []).map((tag) => (
+                  <span className="blog-tag" key={tag}>{tag}</span>
+                ))}
+              </div>
+            )}
 
-              <div>
-                <strong className="blog-author-name">
-                  {blog.author?.name || "Intervyo member"}
-                </strong>
+            <h1 className="blog-detail-title">{blog.title}</h1>
+            {blog.excerpt && <p className="blog-detail-excerpt">{blog.excerpt}</p>}
 
-                <div className="blog-detail-meta">
-                  <span>
-                    <Calendar size={13} />
-                    {new Date(
-                      blog.publishedAt || Date.now(),
-                    ).toLocaleDateString()}
-                  </span>
+            <div className="blog-detail-author">
+              <div className="blog-detail-author-info">
+                <span className="blog-avatar">
+                  {blog.author?.avatar ||
+                    blog.author?.name?.charAt(0) ||
+                    "U"}
+                </span>
 
-                  <span>
-                    <Clock size={13} />
-                    {blog.readTime || 1} min read
-                  </span>
+                <div>
+                  <strong className="blog-author-name">
+                    {blog.author?.name || "Intervyo member"}
+                  </strong>
 
-                  <span>
-                    <Eye size={13} />
-                    {blog.views || 0} views
-                  </span>
+                  <div className="blog-detail-meta">
+                    <span>
+                      <Calendar size={13} aria-hidden="true" />
+                      {new Date(blog.publishedAt || Date.now()).toLocaleDateString()}
+                    </span>
+                    <span>
+                      <Clock size={13} aria-hidden="true" />
+                      {blog.readTime || 1} min read
+                    </span>
+                    <span>
+                      <Eye size={13} aria-hidden="true" />
+                      {blog.views || 0} views
+                    </span>
+                  </div>
                 </div>
               </div>
+
+              {String(blog.author?._id || blog.author) ===
+                String(currentUser?._id || currentUser?.id) && (
+                <button
+                  type="button"
+                  className="blog-btn blog-btn-secondary"
+                  onClick={onEdit}
+                >
+                  <Edit size={15} />
+                  Edit
+                </button>
+              )}
             </div>
+          </header>
 
-            {String(blog.author?._id || blog.author) ===
-              String(currentUser?._id || currentUser?.id) && (
-              <button
-                type="button"
-                className="blog-btn blog-btn-secondary"
-                onClick={onEdit}
+          <div
+            className={`blog-reading-layout ${headings.length < 3 ? "is-without-toc" : ""}`}
+            ref={readingRef}
+          >
+            {headings.length >= 3 && (
+              <details
+                className="blog-toc"
+                open={tocOpen}
+                onToggle={(event) => setTocOpen(event.currentTarget.open)}
               >
-                <Edit size={15} />
-                Edit
-              </button>
+                <summary>On this page</summary>
+                <nav aria-label="Table of contents">
+                  <ol className="blog-toc-list">
+                    {headings.map((heading) => (
+                      <li key={heading.id}>
+                        <a
+                          className={`blog-toc-link is-level-${heading.level} ${activeSectionId === heading.id ? "is-active" : ""}`}
+                          href={`#${heading.id}`}
+                          aria-current={activeSectionId === heading.id ? "location" : undefined}
+                        >
+                          {heading.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </nav>
+              </details>
             )}
-          </div>
 
-          <h1 className="blog-detail-title">{blog.title}</h1>
-
-          <div className="blog-tags" style={{ marginTop: 24 }}>
-            {(blog.tags || []).map((tag) => (
-              <span className="blog-tag" key={tag}>
-                {tag}
-              </span>
-            ))}
-          </div>
-
-          <div className="blog-detail-content">
-            <BlogContent content={blog.content} />
+            <div className="blog-detail-content">
+              <BlogContent content={blog.content} headings={headings} />
+            </div>
           </div>
 
           <div className="blog-detail-actions">
@@ -1933,6 +2596,25 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
             <p role="alert" style={{ color: "var(--blog-danger)" }}>
               {interactionError}
             </p>
+          )}
+
+          {relatedBlogs.length > 0 && (
+            <section className="blog-related" aria-labelledby="blog-related-heading">
+              <h2 id="blog-related-heading">Continue reading</h2>
+              <div className="blog-related-list">
+                {relatedBlogs.map((relatedBlog) => (
+                  <button
+                    className="blog-related-item"
+                    key={relatedBlog._id || relatedBlog.slug}
+                    type="button"
+                    onClick={() => onViewBlog(relatedBlog)}
+                  >
+                    <strong>{relatedBlog.title}</strong>
+                    <span>{relatedBlog.readTime || 1} min read</span>
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
 
           <section className="blog-comments">
@@ -1999,6 +2681,22 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
           </section>
         </div>
       </article>
+
+      {showBackToTop && (
+        <button
+          type="button"
+          className="blog-back-to-top"
+          aria-label="Back to top"
+          onClick={() => window.scrollTo({
+            top: 0,
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "auto"
+              : "smooth",
+          })}
+        >
+          <ArrowUp size={18} />
+        </button>
+      )}
     </main>
   );
 }
