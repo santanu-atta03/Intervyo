@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Search, Plus, TrendingUp, Clock, Eye, Heart, MessageCircle,
@@ -6,19 +6,19 @@ import {
   ChevronRight, Sparkles, X, ArrowLeft, Send, MoreVertical, Star,
   BookOpen
 } from 'lucide-react';
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import { useScroll, useSpring } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
-import { BLOG_DATA } from '../../data/blogData';
 
 import { useContext } from "react";
+import { useSelector } from "react-redux";
 import { ThemeContext } from "../../components/shared/ThemeContext";
 import ThemeToggle from "../../components/ThemeToggle";
 import BrandLogo from "../shared/BrandLogo";
 import { IntervyoLoader } from "../Loader/Loader";
-const API_URL = 'https://intervyo.onrender.com/api';
-
-const SEED_ARTICLES = BLOG_DATA;
+import { blogService } from "../../services/operations/blogAPI";
+import { BASE_URL } from "../../services/apis";
+const API_URL = BASE_URL;
 
 const BLOG_CSS = `
 .blog-root {
@@ -296,8 +296,8 @@ const BLOG_CSS = `
 
 .blog-featured-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .blog-featured-card,
@@ -321,7 +321,9 @@ const BLOG_CSS = `
 }
 
 .blog-featured-cover {
-  height: 150px;
+  height: 240px;
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   background:
@@ -333,7 +335,29 @@ const BLOG_CSS = `
   color: var(--blog-on-ink);
 }
 
+.blog-featured-cover img,
+.blog-card-cover img,
+.blog-detail-cover img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.blog-featured-cover img,
+.blog-card-cover img {
+  transition: transform .6s var(--blog-ease);
+}
+
+.blog-featured-card:hover .blog-featured-cover img,
+.blog-card:hover .blog-card-cover img {
+  transform: scale(1.035);
+}
+
 .blog-featured-cover span {
+  position: absolute;
+  top: 16px;
+  right: 16px;
   width: 48px;
   height: 48px;
   display: grid;
@@ -343,7 +367,7 @@ const BLOG_CSS = `
 }
 
 .blog-card-body {
-  padding: 20px;
+  padding: 26px;
 }
 
 .blog-tags {
@@ -371,18 +395,18 @@ const BLOG_CSS = `
 }
 
 .blog-card-title {
-  margin: 14px 0 0;
+  margin: 18px 0 0;
   color: var(--blog-ink);
-  font-size: 19px;
+  font-size: 24px;
   font-weight: 500;
   line-height: 1.2;
 }
 
 .blog-card-excerpt {
-  margin: 9px 0 0;
+  margin: 12px 0 0;
   color: var(--blog-mute);
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 .blog-card-footer {
@@ -473,7 +497,14 @@ const BLOG_CSS = `
 .blog-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 18px;
+}
+
+.blog-card-cover {
+  height: 250px;
+  overflow: hidden;
+  background:
+    linear-gradient(135deg, var(--blog-ink), var(--blog-charcoal));
 }
 
 .blog-card-author {
@@ -538,7 +569,7 @@ const BLOG_CSS = `
 }
 
 .blog-detail {
-  max-width: 960px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 48px 0 80px;
 }
@@ -550,7 +581,9 @@ const BLOG_CSS = `
 }
 
 .blog-detail-cover {
-  height: 260px;
+  height: clamp(300px, 42vw, 560px);
+  overflow: hidden;
+  position: relative;
   display: grid;
   place-items: center;
   background: var(--blog-ink);
@@ -558,6 +591,9 @@ const BLOG_CSS = `
 }
 
 .blog-detail-cover span {
+  position: absolute;
+  right: 32px;
+  bottom: 32px;
   width: 66px;
   height: 66px;
   display: grid;
@@ -567,7 +603,7 @@ const BLOG_CSS = `
 }
 
 .blog-detail-body {
-  padding: 42px;
+  padding: clamp(28px, 6vw, 76px);
 }
 
 .blog-detail-author {
@@ -603,13 +639,96 @@ const BLOG_CSS = `
 }
 
 .blog-detail-content {
-  margin-top: 30px;
-  padding-top: 28px;
+  max-width: 920px;
+  margin: 38px auto 0;
+  padding-top: 38px;
   border-top: 1px solid var(--blog-hairline-soft);
+  color: var(--blog-ink);
+  font-size: 18px;
+  line-height: 1.85;
+}
+
+.blog-content-block {
+  margin: 0 0 24px;
+}
+
+.blog-content-heading,
+.blog-content-subheading {
+  margin: 42px 0 16px;
+  color: var(--blog-ink);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+
+.blog-content-heading {
+  font-size: clamp(27px, 3vw, 36px);
+  font-weight: 500;
+}
+
+.blog-content-subheading {
+  font-size: clamp(21px, 2.4vw, 27px);
+  font-weight: 500;
+}
+
+.blog-content-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 28px;
+  padding-left: 26px;
+}
+
+.blog-content-list li {
+  padding-left: 5px;
+}
+
+.blog-content-quote {
+  margin: 34px 0;
+  padding: 8px 0 8px 24px;
+  border-left: 3px solid var(--blog-ink);
+  color: var(--blog-ink);
+  font-size: 22px;
+  line-height: 1.55;
+}
+
+.blog-content-callout {
+  margin: 32px 0;
+  padding: 22px 26px;
+  border-left: 3px solid var(--blog-ink);
+  background: var(--blog-cloud);
+  color: var(--blog-ink);
+}
+
+.blog-content-image {
+  margin: 36px 0;
+}
+
+.blog-content-image img {
+  width: 100%;
+  max-height: 620px;
+  display: block;
+  object-fit: cover;
+}
+
+.blog-content-image figcaption {
+  margin-top: 10px;
   color: var(--blog-mute);
-  font-size: 17px;
-  line-height: 1.8;
-  white-space: pre-wrap;
+  font-size: 13px;
+}
+
+.blog-content-code {
+  overflow-x: auto;
+  margin: 28px 0;
+  padding: 22px;
+  background: var(--blog-cloud);
+  color: var(--blog-ink);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.blog-content-divider {
+  margin: 38px 0;
+  border: 0;
+  border-top: 1px solid var(--blog-hairline-soft);
 }
 
 .blog-detail-actions {
@@ -781,6 +900,11 @@ const BLOG_CSS = `
     grid-template-columns: 1fr;
   }
 
+  .blog-card-cover,
+  .blog-featured-cover {
+    height: 220px;
+  }
+
   .blog-layout {
     grid-template-columns: 1fr;
   }
@@ -820,6 +944,18 @@ const BLOG_CSS = `
     height: 190px;
   }
 
+  .blog-card-body {
+    padding: 21px;
+  }
+
+  .blog-detail-content {
+    font-size: 16px;
+  }
+
+  .blog-content-quote {
+    font-size: 19px;
+  }
+
   .blog-detail-title {
     font-size: 38px;
   }
@@ -843,7 +979,7 @@ const BLOG_CSS = `
 const ReadingProgressBar = () => {
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
-  return <motion.div className="fixed top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-500 via-purple-500 to-cyan-500 z-[100] origin-left" style={{ scaleX }} />;
+  return <Motion.div className="fixed top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-orange-500 via-purple-500 to-cyan-500 z-[100] origin-left" style={{ scaleX }} />;
 };
 // ============================================
 // MAIN BLOG PAGE
@@ -858,6 +994,7 @@ export default function BlogPlatform() {
   const [featuredBlogs, setFeaturedBlogs] = useState([]);
   const [popularTags, setPopularTags] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [blogError, setBlogError] = useState("");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState("");
@@ -868,108 +1005,83 @@ export default function BlogPlatform() {
   const { theme } = useContext(ThemeContext);
 const blogTheme = theme === "dark" ? "dark" : "light";
 
-  const [currentUser, setCurrentUser] = useState({
-    id: "user123",
-    name: "Manmohan Atta",
-    avatar: "M",
-  });
+  const currentUser = useSelector((state) => state.auth.user);
 
-  useEffect(() => {
-    fetchBlogs();
-    fetchFeaturedBlogs();
-    fetchPopularTags();
-    
-    if (slug) {
-      setBlogNotFound(false);
-      viewBlog(slug);
-    } else {
-      setCurrentPage("list");
-      setSelectedBlog(null);
-      setBlogNotFound(false);
-    }
-  }, [searchQuery, selectedTag, sortBy, currentPageNum, slug]);
-
-  const fetchBlogs = async () => {
+  const fetchBlogs = useCallback(async () => {
     setLoading(true);
+    setBlogError("");
     try {
       const params = new URLSearchParams({
-        page: currentPageNum, limit: 12, search: searchQuery, tag: selectedTag, sort: sortBy
+        page: currentPageNum,
+        limit: 12,
+        search: searchQuery,
+        tag: selectedTag,
+        sort: sortBy,
       });
       const response = await fetch(`${API_URL}/blogs?${params}`);
       const data = await response.json();
 
-      if (data.success) {
-        // Merge seed articles with API blogs, avoiding duplicates by slug or ID
-        const apiSlugs = new Set(data.blogs.map(b => b.slug));
-        const apiIds = new Set(data.blogs.map(b => b._id));
-        const uniqueSeeds = SEED_ARTICLES.filter(s => !apiSlugs.has(s.slug) && !apiIds.has(s._id));
-        
-        setBlogs([...uniqueSeeds, ...data.blogs]);
-        setTotalPages(data.pagination.pages);
-      } else {
-        setBlogs(SEED_ARTICLES); // Fallback if success is false
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load articles from the database.");
       }
+      setBlogs(Array.isArray(data.blogs) ? data.blogs : []);
+      setTotalPages(data.pagination?.pages || 1);
     } catch (error) {
-      console.error('API Error:', error);
-      setBlogs(SEED_ARTICLES); // Fallback if API is blocked (CORS)
+      console.error("Error fetching blogs:", error);
+      setBlogs([]);
+      setTotalPages(1);
+      setBlogError(error.message || "Unable to load articles from the database.");
     } finally {
-      // Avoid flashing the loading screen for very fast responses.
-      setTimeout(() => setLoading(false), 800);
+      setLoading(false);
     }
-  };
+  }, [currentPageNum, searchQuery, selectedTag, sortBy]);
 
-  const fetchFeaturedBlogs = async () => {
+  const fetchFeaturedBlogs = useCallback(async () => {
     try {
       const response = await fetch(`${API_URL}/blogs/featured`);
       const data = await response.json();
-      if (data.success) {
-        const apiSlugs = new Set(data.blogs.map(b => b.slug));
-        const featuredSeeds = SEED_ARTICLES.filter(b => b.featured && !apiSlugs.has(b.slug));
-        setFeaturedBlogs([...featuredSeeds, ...data.blogs]);
-      } else {
-        setFeaturedBlogs(SEED_ARTICLES.filter(b => b.featured));
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load featured articles.");
       }
+      setFeaturedBlogs(Array.isArray(data.blogs) ? data.blogs : []);
     } catch (error) {
       console.error("Error fetching featured blogs:", error);
-      setFeaturedBlogs(SEED_ARTICLES.filter(b => b.featured));
+      setFeaturedBlogs([]);
     }
-  };
-  // Ensure this useMemo is inside your BlogPlatform function
-  const displayBlogs = useMemo(() => {
-    // Use API blogs if available, otherwise fall back to SEED_ARTICLES
-    let list = blogs.length > 0 ? blogs : SEED_ARTICLES;
+  }, []);
 
-    // Real-time filtering logic
-    return list.filter(blog => {
-      const titleMatch = blog.title.toLowerCase().includes(searchQuery.toLowerCase());
-      const excerptMatch = blog.excerpt.toLowerCase().includes(searchQuery.toLowerCase());
-      const tagMatch = blog.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
-
-      // Show if search matches title, excerpt, OR tags
-      return titleMatch || excerptMatch || tagMatch;
-    });
-  }, [blogs, searchQuery]);
-  const fetchPopularTags = async () => {
+  const fetchPopularTags = useCallback(async () => {
     try {
       const response = await fetch(`${API_URL}/blogs/tags`);
       const data = await response.json();
-      if (data.success) {
-        setPopularTags(data.tags);
-      } else {
-        // Fallback: extract unique tags from SEED_ARTICLES
-        const tags = [...new Set(SEED_ARTICLES.flatMap(blog => blog.tags))].map(tag => ({ name: tag }));
-        setPopularTags(tags);
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Unable to load article topics.");
       }
+      setPopularTags(Array.isArray(data.tags) ? data.tags : []);
     } catch (error) {
       console.error("Error fetching tags:", error);
-      const tags = [...new Set(SEED_ARTICLES.flatMap(blog => blog.tags))].map(tag => ({ name: tag }));
-      setPopularTags(tags);
+      setPopularTags([]);
     }
-  };
+  }, []);
 
-  const viewBlog = async (blog) => {
-    // If we already have the blog object (from the list), we can just use it
-    if (blog && typeof blog === 'object') {
+  const displayBlogs = useMemo(() => {
+    const query = searchQuery.toLowerCase();
+
+    return blogs.filter((blog) => {
+      const titleMatch = (blog.title || "").toLowerCase().includes(query);
+      const excerptMatch = (blog.excerpt || "").toLowerCase().includes(query);
+      const tagMatch = (blog.tags || []).some((tag) =>
+        tag.toLowerCase().includes(query),
+      );
+      return (
+        (titleMatch || excerptMatch || tagMatch) &&
+        (!selectedTag || (blog.tags || []).includes(selectedTag))
+      );
+    });
+  }, [blogs, searchQuery, selectedTag]);
+
+  const viewBlog = useCallback(async (blog) => {
+    if (blog && typeof blog === "object") {
       setSelectedBlog(blog);
       setCurrentPage("detail");
       navigate(`/blog/${blog.slug}`);
@@ -980,31 +1092,42 @@ const blogTheme = theme === "dark" ? "dark" : "light";
     try {
       const response = await fetch(`${API_URL}/blogs/${slugOrId}`);
       const data = await response.json();
-      if (data.success) {
-        setSelectedBlog(data.blog);
-        setCurrentPage("detail");
-      } else {
-        // Fallback to SEED_ARTICLES
-        const foundBlog = SEED_ARTICLES.find(b => b.slug === slugOrId || b._id === slugOrId);
-        if (foundBlog) {
-          setSelectedBlog(foundBlog);
-          setCurrentPage("detail");
-        } else {
-          setBlogNotFound(true);
-        }
+      if (!response.ok || !data.success || !data.blog) {
+        throw new Error(data.message || "Article not found.");
       }
+      setSelectedBlog(data.blog);
+      setCurrentPage("detail");
     } catch (error) {
       console.error("Error fetching blog:", error);
-      // Fallback to SEED_ARTICLES
-      const foundBlog = SEED_ARTICLES.find(b => b.slug === slugOrId || b._id === slugOrId);
-      if (foundBlog) {
-        setSelectedBlog(foundBlog);
-        setCurrentPage("detail");
-      } else {
-        setBlogNotFound(true);
-      }
+      setSelectedBlog(null);
+      setBlogNotFound(true);
     }
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    fetchBlogs();
+    fetchFeaturedBlogs();
+    fetchPopularTags();
+
+    if (slug) {
+      setBlogNotFound(false);
+      viewBlog(slug);
+    } else {
+      setCurrentPage("list");
+      setSelectedBlog(null);
+      setBlogNotFound(false);
+    }
+  }, [
+    fetchBlogs,
+    fetchFeaturedBlogs,
+    fetchPopularTags,
+    searchQuery,
+    selectedTag,
+    sortBy,
+    currentPageNum,
+    slug,
+    viewBlog,
+  ]);
 
   if (loading) {
     return <IntervyoLoader label="Loading articles" />;
@@ -1031,6 +1154,7 @@ const blogTheme = theme === "dark" ? "dark" : "light";
     {currentPage === "list" && (
       <BlogList
         blogs={displayBlogs}
+        blogError={blogError}
         featuredBlogs={featuredBlogs}
         popularTags={popularTags}
         searchQuery={searchQuery}
@@ -1155,6 +1279,7 @@ function BlogHeader({ onCreateBlog, onBack }) {
 // ============================================
 function BlogList({
   blogs,
+  blogError,
   featuredBlogs,
   popularTags,
   searchQuery,
@@ -1228,6 +1353,15 @@ function BlogList({
                   onClick={() => onViewBlog(blog)}
                 >
                   <div className="blog-featured-cover">
+                    {blog.coverImage ? (
+                      <img
+                        src={blog.coverImage}
+                        alt={blog.coverImageAlt || blog.title}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <BookOpen size={34} aria-hidden="true" />
+                    )}
                     <span>
                       <Star size={21} />
                     </span>
@@ -1337,7 +1471,13 @@ function BlogList({
           </aside>
 
           <section>
-            {blogs.length === 0 ? (
+            {blogError ? (
+              <div className="blog-empty" role="alert">
+                <BookOpen size={28} />
+                <strong>Articles are temporarily unavailable</strong>
+                <span>{blogError}</span>
+              </div>
+            ) : blogs.length === 0 ? (
               <div className="blog-empty">
                 <BookOpen size={28} />
                 <strong>No articles found</strong>
@@ -1424,12 +1564,24 @@ function BlogList({
 // ============================================
 function BlogCard({ blog, onView }) {
   return (
-    <motion.article
+    <Motion.article
       layout
       className="blog-card"
       onClick={() => onView(blog)}
       whileHover={{ y: -5 }}
     >
+      <div className="blog-card-cover">
+        {blog.coverImage ? (
+          <img
+            src={blog.coverImage}
+            alt={blog.coverImageAlt || blog.title}
+            loading="lazy"
+          />
+        ) : (
+          <BookOpen size={34} aria-hidden="true" />
+        )}
+      </div>
+
       <div className="blog-card-body">
         <div className="blog-card-author">
           <span className="blog-avatar">
@@ -1453,7 +1605,7 @@ function BlogCard({ blog, onView }) {
 
         <p className="blog-card-excerpt">
           {blog.excerpt ||
-            blog.content?.slice(0, 150) ||
+            getBlogText(blog.content).slice(0, 150) ||
             "Read this article from the Intervyo community."}
         </p>
 
@@ -1486,14 +1638,165 @@ function BlogCard({ blog, onView }) {
           <ChevronRight size={17} />
         </div>
       </div>
-    </motion.article>
+    </Motion.article>
   );
 }
+
+function getBlogText(content) {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .flatMap((block) => [
+      block?.text,
+      block?.code,
+      ...(Array.isArray(block?.items) ? block.items : []),
+    ])
+    .filter((text) => typeof text === "string")
+    .join(" ");
+}
+
+function getEditorPreviewContent(content) {
+  if (!content.trimStart().startsWith("[")) return content;
+  try {
+    const parsedContent = JSON.parse(content);
+    return Array.isArray(parsedContent) ? parsedContent : content;
+  } catch {
+    return content;
+  }
+}
+
+function BlogContent({ content }) {
+  if (typeof content === "string") {
+    return <p className="blog-content-block">{content}</p>;
+  }
+  if (!Array.isArray(content)) return null;
+
+  return content.map((block, index) => {
+    if (!block || typeof block !== "object") return null;
+    const key = `${block.type}-${index}`;
+
+    switch (block.type) {
+      case "heading":
+        return <h2 className="blog-content-heading" key={key}>{block.text}</h2>;
+      case "subheading":
+        return <h3 className="blog-content-subheading" key={key}>{block.text}</h3>;
+      case "paragraph":
+        return <p className="blog-content-block" key={key}>{block.text}</p>;
+      case "list": {
+        const ListTag = block.ordered ? "ol" : "ul";
+        return (
+          <ListTag className="blog-content-list" key={key}>
+            {(Array.isArray(block.items) ? block.items : []).map((item, itemIndex) => (
+              <li key={`${key}-${itemIndex}`}>{item}</li>
+            ))}
+          </ListTag>
+        );
+      }
+      case "quote":
+        return <blockquote className="blog-content-quote" key={key}>{block.text}</blockquote>;
+      case "callout":
+        return <aside className="blog-content-callout" key={key}>{block.text}</aside>;
+      case "image":
+        return block.src ? (
+          <figure className="blog-content-image" key={key}>
+            <img src={block.src} alt={block.alt || ""} loading="lazy" />
+            {block.caption && <figcaption>{block.caption}</figcaption>}
+          </figure>
+        ) : null;
+      case "code":
+        return (
+          <pre className="blog-content-code" key={key}>
+            <code>{block.code || block.text}</code>
+          </pre>
+        );
+      case "divider":
+        return <hr className="blog-content-divider" key={key} />;
+      default:
+        return block.text ? (
+          <p className="blog-content-block" key={key}>{block.text}</p>
+        ) : null;
+    }
+  });
+}
+
 // ============================================
 // BLOG DETAIL PAGE
 // ============================================
 function BlogDetail({ blog, currentUser, onBack, onEdit }) {
-  // Keep your existing state and API handlers.
+  const [liked, setLiked] = useState(Boolean(blog.liked));
+  const [likesCount, setLikesCount] = useState(
+    blog.likesCount ?? blog.likes?.length ?? 0,
+  );
+  const [comments, setComments] = useState(
+    Array.isArray(blog.comments) ? blog.comments : [],
+  );
+  const [newComment, setNewComment] = useState("");
+  const [interactionError, setInteractionError] = useState("");
+
+  useEffect(() => {
+    const userId = currentUser?._id || currentUser?.id;
+    const blogLikes = Array.isArray(blog.likes) ? blog.likes : [];
+    setLiked(
+      Boolean(blog.liked) ||
+        blogLikes.some((like) =>
+          String(like?._id || like) === String(userId),
+        ),
+    );
+    setLikesCount(blog.likesCount ?? blogLikes.length);
+    setComments(Array.isArray(blog.comments) ? blog.comments : []);
+    setNewComment("");
+    setInteractionError("");
+  }, [blog, currentUser]);
+
+  const handleLike = async () => {
+    setInteractionError("");
+
+    if (!localStorage.getItem("token")) {
+      setInteractionError("Sign in to like this article.");
+      return;
+    }
+
+    try {
+      const result = await blogService.toggleLike(blog._id);
+      if (!result.success) {
+        throw new Error(result.message || "Unable to update your like.");
+      }
+      setLiked(Boolean(result.liked));
+      setLikesCount(result.likesCount ?? 0);
+    } catch (error) {
+      setInteractionError(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to update your like.",
+      );
+    }
+  };
+
+  const handleAddComment = async () => {
+    const content = newComment.trim();
+    if (!content) return;
+    setInteractionError("");
+
+    if (!localStorage.getItem("token")) {
+      setInteractionError("Sign in to comment on this article.");
+      return;
+    }
+
+    try {
+      const result = await blogService.addComment(blog._id, content);
+      if (!result.success) {
+        throw new Error(result.message || "Unable to post your comment.");
+      }
+      setComments(Array.isArray(result.comments) ? result.comments : []);
+      setNewComment("");
+    } catch (error) {
+      setInteractionError(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to post your comment.",
+      );
+    }
+  };
 
   return (
     <main className="blog-detail">
@@ -1501,9 +1804,7 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
         <title>{blog.title} | Intervyo</title>
         <meta
           name="description"
-          content={
-            blog.excerpt || blog.content?.substring(0, 160)
-          }
+          content={blog.excerpt || blog.title}
         />
         <link
           rel="canonical"
@@ -1527,9 +1828,16 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
 
       <article className="blog-detail-article">
         <div className="blog-detail-cover">
-          <span>
-            <BookOpen size={28} />
-          </span>
+          {blog.coverImage ? (
+            <img
+              src={blog.coverImage}
+              alt={blog.coverImageAlt || blog.title}
+            />
+          ) : (
+            <span>
+              <BookOpen size={28} />
+            </span>
+          )}
         </div>
 
         <div className="blog-detail-body">
@@ -1567,7 +1875,8 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
               </div>
             </div>
 
-            {blog.author?._id === currentUser?.id && (
+            {String(blog.author?._id || blog.author) ===
+              String(currentUser?._id || currentUser?.id) && (
               <button
                 type="button"
                 className="blog-btn blog-btn-secondary"
@@ -1590,7 +1899,7 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
           </div>
 
           <div className="blog-detail-content">
-            {blog.content}
+            <BlogContent content={blog.content} />
           </div>
 
           <div className="blog-detail-actions">
@@ -1619,6 +1928,12 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
               Save
             </button>
           </div>
+
+          {interactionError && (
+            <p role="alert" style={{ color: "var(--blog-danger)" }}>
+              {interactionError}
+            </p>
+          )}
 
           <section className="blog-comments">
             <div className="blog-section-heading">
@@ -1653,7 +1968,10 @@ function BlogDetail({ blog, currentUser, onBack, onEdit }) {
 
             <div style={{ marginTop: 24 }}>
               {comments.map((comment) => (
-                <div className="blog-comment" key={comment._id}>
+                <div
+                  className="blog-comment"
+                  key={comment._id || `${comment.createdAt}-${comment.content}`}
+                >
                   <span className="blog-avatar">
                     {comment.userId?.avatar ||
                       comment.userId?.name?.charAt(0) ||
@@ -1694,7 +2012,91 @@ function BlogEditor({
   onBack,
   onSuccess,
 }) {
-  // Keep your existing state and handleSave function.
+  const [title, setTitle] = useState(blog?.title || "");
+  const [tags, setTags] = useState((blog?.tags || []).join(", "));
+  const [content, setContent] = useState(
+    !blog
+      ? ""
+      : typeof blog.content === "string"
+        ? blog.content
+        : JSON.stringify(blog.content || [], null, 2),
+  );
+  const [coverImage, setCoverImage] = useState(blog?.coverImage || "");
+  const [coverImageAlt, setCoverImageAlt] = useState(
+    blog?.coverImageAlt || "",
+  );
+  const [status, setStatus] = useState(blog?.status || "draft");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  const handleSave = async () => {
+    const trimmedTitle = title.trim();
+    const trimmedContent = content.trim();
+    if (!trimmedTitle || !trimmedContent) {
+      setSaveError("Article title and content are required.");
+      return;
+    }
+    if (!coverImage.trim() || !coverImageAlt.trim()) {
+      setSaveError("A cover image URL and descriptive alt text are required.");
+      return;
+    }
+
+    let articleContent = trimmedContent;
+    if (trimmedContent.startsWith("[")) {
+      try {
+        articleContent = JSON.parse(trimmedContent);
+        if (
+          !Array.isArray(articleContent) ||
+          articleContent.length === 0 ||
+          articleContent.some(
+            (block) =>
+              !block ||
+              typeof block !== "object" ||
+              typeof block.type !== "string",
+          )
+        ) {
+          throw new Error("Content JSON must be a non-empty array of typed blocks.");
+        }
+      } catch (error) {
+        setSaveError(error.message || "Content must be valid JSON.");
+        return;
+      }
+    }
+
+    setSaving(true);
+    setSaveError("");
+    try {
+      const blogData = {
+        title: trimmedTitle,
+        content: articleContent,
+        tags: tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean),
+        coverImage: coverImage.trim(),
+        coverImageAlt: coverImageAlt.trim(),
+        status,
+      };
+      const result =
+        mode === "edit"
+          ? await blogService.updateBlog(blog._id, blogData)
+          : await blogService.createBlog(blogData);
+      const savedBlog = result.blog || result.blogs;
+
+      if (!result.success || !savedBlog) {
+        throw new Error(result.message || "Unable to save this article.");
+      }
+      onSuccess(savedBlog);
+    } catch (error) {
+      setSaveError(
+        error.response?.data?.message ||
+          error.message ||
+          "Unable to save this article.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <main className="blog-editor">
@@ -1732,6 +2134,11 @@ function BlogEditor({
       </div>
 
       <section className="blog-editor-card">
+        {saveError && (
+          <p role="alert" style={{ color: "var(--blog-danger)" }}>
+            {saveError}
+          </p>
+        )}
         <span className="blog-kicker">
           {mode === "create" ? "New article" : "Edit article"}
         </span>
@@ -1787,6 +2194,11 @@ function BlogEditor({
             placeholder="Write your article here..."
           />
 
+          <div className="blog-editor-help">
+            Use plain text, or paste a structured JSON block array. See
+            Backend/data/blogs.seed.json for the supported format.
+          </div>
+
           <div
             style={{
               display: "flex",
@@ -1801,6 +2213,33 @@ function BlogEditor({
             </span>
             <span>{content.length} characters</span>
           </div>
+        </div>
+
+        <div className="blog-editor-group">
+          <label className="blog-editor-label" htmlFor="blog-cover-image">
+            Cover image URL
+          </label>
+          <input
+            id="blog-cover-image"
+            className="blog-editor-field"
+            type="url"
+            value={coverImage}
+            onChange={(event) => setCoverImage(event.target.value)}
+            placeholder="https://example.com/article-cover.jpg"
+          />
+        </div>
+
+        <div className="blog-editor-group">
+          <label className="blog-editor-label" htmlFor="blog-cover-alt">
+            Cover image description
+          </label>
+          <input
+            id="blog-cover-alt"
+            className="blog-editor-field"
+            value={coverImageAlt}
+            onChange={(event) => setCoverImageAlt(event.target.value)}
+            placeholder="Describe the image for screen readers"
+          />
         </div>
 
         <div className="blog-editor-preview">
@@ -1829,7 +2268,11 @@ function BlogEditor({
           </div>
 
           <div className="blog-editor-preview-content">
-            {content || "Your article content will appear here."}
+            {content ? (
+              <BlogContent content={getEditorPreviewContent(content)} />
+            ) : (
+              "Your article content will appear here."
+            )}
           </div>
         </div>
       </section>

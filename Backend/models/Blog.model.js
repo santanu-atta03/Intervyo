@@ -31,8 +31,24 @@ const blogSchema = new mongoose.Schema(
       lowercase: true,
     },
     content: {
-      type: String,
+      type: mongoose.Schema.Types.Mixed,
       required: true,
+      validate: {
+        validator(value) {
+          if (typeof value === "string") return value.trim().length > 0;
+          return (
+            Array.isArray(value) &&
+            value.length > 0 &&
+            value.every(
+              (block) =>
+                block &&
+                typeof block === "object" &&
+                typeof block.type === "string",
+            )
+          );
+        },
+        message: "Content must be text or a non-empty array of typed blocks",
+      },
     },
     excerpt: {
       type: String,
@@ -53,6 +69,12 @@ const blogSchema = new mongoose.Schema(
     coverImage: {
       type: String,
       default: null,
+    },
+    coverImageAlt: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: "",
     },
     status: {
       type: String,
@@ -99,13 +121,33 @@ blogSchema.pre("save", function (next) {
 
   // Calculate read time (avg 200 words per minute)
   if (this.content) {
-    const wordCount = this.content.split(/\s+/).length;
+    const text = Array.isArray(this.content)
+      ? this.content
+          .flatMap((block) => [
+            block.text,
+            block.code,
+            ...(Array.isArray(block.items) ? block.items : []),
+          ])
+          .filter((value) => typeof value === "string")
+          .join(" ")
+      : this.content;
+    const wordCount = text.split(/\s+/).filter(Boolean).length;
     this.readTime = Math.ceil(wordCount / 200);
   }
 
   // Auto-generate excerpt if not provided
   if (!this.excerpt && this.content) {
-    this.excerpt = this.content.substring(0, 297) + "...";
+    const text = Array.isArray(this.content)
+      ? this.content
+          .flatMap((block) => [
+            block.text,
+            block.code,
+            ...(Array.isArray(block.items) ? block.items : []),
+          ])
+          .filter((value) => typeof value === "string")
+          .join(" ")
+      : this.content;
+    this.excerpt = text.substring(0, 297) + "...";
   }
 
   next();

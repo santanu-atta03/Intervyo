@@ -1,0 +1,445 @@
+[
+  {
+    "title": "A calmer, more effective way to prepare for technical interviews",
+    "slug": "a-calmer-more-effective-technical-interview-plan",
+    "excerpt": "A practical, sustainable interview-preparation plan built around focused practice, clear communication, and learning from every attempt.",
+    "coverImage": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "A person planning and writing notes at a desk",
+    "tags": ["Interview preparation", "Career", "Learning"],
+    "featured": true,
+    "status": "published",
+    "publishedAt": "2026-12-01T10:00:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Preparing for interviews can feel like an endless checklist. A better approach is to build a repeatable routine: practice one useful skill, explain your decisions, and use feedback to choose the next step."
+      },
+      {
+        "type": "heading",
+        "text": "Start with a clear target"
+      },
+      {
+        "type": "paragraph",
+        "text": "Choose the role you want and identify the skills it actually requires. This keeps your preparation focused and helps you avoid spending time on topics that are unlikely to matter."
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Review the responsibilities in a few relevant job descriptions.",
+          "Group repeated requirements into technical, communication, and role-specific skills.",
+          "Pick one skill to improve in each practice session."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "Practice in small, deliberate sessions"
+      },
+      {
+        "type": "paragraph",
+        "text": "A focused 45-minute session is often more useful than an unfocused evening. Begin with a short warm-up, work through one realistic problem, then spend time reviewing how you approached it."
+      },
+      {
+        "type": "callout",
+        "text": "The goal is not to memorize every answer. It is to become comfortable explaining how you think."
+      },
+      {
+        "type": "heading",
+        "text": "Make your reasoning easy to follow"
+      },
+      {
+        "type": "paragraph",
+        "text": "Interviewers need to understand your decisions, not just see a final answer. State what you know, clarify assumptions, compare possible approaches, and check your result before moving on."
+      },
+      {
+        "type": "quote",
+        "text": "Clear communication turns good technical work into a good interview."
+      },
+      {
+        "type": "heading",
+        "text": "Turn feedback into your next practice plan"
+      },
+      {
+        "type": "paragraph",
+        "text": "After each session, write down one thing that went well and one thing to improve. Be specific: instead of “do better at coding,” choose “explain the time complexity before optimizing.”"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "Review the problem and your approach while it is still fresh.",
+          "Choose one improvement that is within your control.",
+          "Practice that improvement in your next session."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "Build consistency without burning out"
+      },
+      {
+        "type": "paragraph",
+        "text": "A realistic schedule is easier to sustain than a perfect one. Plan regular sessions, leave space for rest, and adjust your routine when you learn what works best for you."
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "paragraph",
+        "text": "Strong interview preparation is a process, not a cram session. With a clear target, deliberate practice, and thoughtful reflection, each attempt can make the next one feel more manageable."
+      }
+    ]
+  },
+  {
+    "title": "Top 50 Software Engineering Interview Questions (With Crisp Answers)",
+    "slug": "top-50-software-engineering-interview-questions",
+    "excerpt": "A structured breakdown of the 50 most frequently asked questions across Data Structures, JavaScript, Backend APIs, Databases, and System Design—with concise, high-signal answers.",
+    "coverImage": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Close-up of clean code displayed on a dark laptop screen",
+    "tags": ["Interview Questions", "Software Engineering", "DSA", "Backend"],
+    "featured": true,
+    "status": "published",
+    "publishedAt": "2026-12-02T09:00:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Most technical interviews test the same core fundamentals under different disguises. Rather than memorizing hundreds of obscure trivia points, focus on mastering the 50 questions below—grouped by the five pillars interviewers evaluate most."
+      },
+      {
+        "type": "callout",
+        "text": "How to use this list: Read each question, pause for 15 seconds to formulate your own explanation out loud, and compare your mental model against the core takeaway."
+      },
+      {
+        "type": "heading",
+        "text": "1. Data Structures & Algorithms (Questions 1–10)"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "Array vs. Linked List: Arrays offer O(1) random access and better CPU cache locality; linked lists give O(1) insertion/deletion when you already hold a pointer to the node.",
+          "How does a Hash Table handle collisions? Via Separate Chaining (linked lists or balanced trees at each bucket) or Open Addressing (linear probing, quadratic probing, double hashing).",
+          "Stack vs. Queue: Stacks follow LIFO (used in recursion, DFS, and expression parsing); Queues follow FIFO (used in BFS, task scheduling, and rate limiters).",
+          "BFS vs. DFS: BFS explores level-by-level using a queue and guarantees the shortest path in unweighted graphs; DFS explores deep using a stack/recursion and uses less memory on wide graphs.",
+          "What makes a sorting algorithm stable? It preserves the relative order of elements with equal keys (e.g., Merge Sort is stable; standard Quick Sort is not).",
+          "Binary Search Tree (BST) vs. Heap: A BST keeps all elements sorted in-order for O(log n) search; a Heap only guarantees the root is the min or max for O(1) peek and O(log n) extraction.",
+          "When do you use Dynamic Programming? When a problem exhibits both overlapping subproblems and optimal substructure.",
+          "What is amortized time complexity? The average time per operation over a worst-case sequence of operations—such as dynamic array resizing taking O(1) amortized per push.",
+          "Detecting a cycle in a directed graph: Use DFS with three states (unvisited, visiting/in-recursion-stack, visited) or Kahn's topological sort algorithm.",
+          "Trie vs. Hash Map for strings: Tries support O(L) prefix queries and lexicographical traversal without hash collisions, at the cost of higher pointer memory."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "2. JavaScript & Frontend Fundamentals (Questions 11–20)"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "What is a closure? A function bundled together with references to its lexical environment, allowing inner functions to access outer variables even after the outer function returns.",
+          "Explain the Event Loop: JavaScript executes synchronous code on the Call Stack, then drains the Microtask Queue (Promises, queueMicrotask) completely before taking the next task from the Macrotask Queue (setTimeout, I/O).",
+          "var vs. let vs. const: var is function-scoped and hoisted with undefined; let and const are block-scoped and stay in the Temporal Dead Zone until declaration.",
+          "== vs. ===: == performs type coercion before comparing; === checks both value and type without coercion.",
+          "Debouncing vs. Throttling: Debouncing delays execution until a pause in events (search inputs); throttling enforces a maximum execution rate over time (scroll listeners).",
+          "How does Virtual DOM reconciliation work? React diffs the new virtual tree against the previous one using heuristics (element type changes and stable key props) to batch minimal real DOM updates.",
+          "Why avoid array indexes as React keys? Reordering, inserting, or deleting items shifts indexes, causing React to misalign component state and DOM nodes.",
+          "Event Bubbling vs. Capturing: Events travel down from window to target (capturing) and bubble back up to window (bubbling), enabling event delegation on parent containers.",
+          "Promise.all vs. Promise.allSettled: Promise.all rejects immediately if any single promise fails; Promise.allSettled waits for every promise to finish and returns all outcomes.",
+          "What causes CORS errors? Browser security blocking cross-origin requests unless the server explicitly returns matching Access-Control-Allow-Origin headers."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "3. Backend, APIs & Security (Questions 21–30)"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "REST vs. GraphQL: REST exposes resource-based endpoints with standard HTTP caching; GraphQL exposes a single endpoint where clients specify exact data shapes to avoid over-fetching.",
+          "What does idempotency mean in HTTP? Making the same request multiple times produces the same server state (GET, PUT, DELETE are idempotent; POST is generally not).",
+          "JWT vs. Session-based Auth: Sessions store state on the server via a session ID cookie (easy to revoke); JWTs are stateless signed tokens (easy to scale horizontally, harder to revoke early).",
+          "How do you prevent SQL Injection? Use parameterized queries / prepared statements so user input is treated strictly as data, never executable SQL.",
+          "What is CSRF and how do you stop it? Cross-Site Request Forgery tricks an authenticated browser into sending unwanted requests; prevent it with SameSite cookies and anti-CSRF tokens.",
+          "Rate Limiting algorithms: Token Bucket (allows short bursts), Leaky Bucket (smooths output rate), Fixed Window, and Sliding Window Log.",
+          "Process vs. Thread: Processes have isolated memory spaces; threads share memory within the same process, making context switching faster but requiring synchronization.",
+          "Deadlock conditions: Mutual exclusion, hold and wait, no preemption, and circular wait—breaking any one prevents deadlocks.",
+          "WebSockets vs. Server-Sent Events (SSE): WebSockets provide full-duplex bidirectional communication; SSE streams unidirectional server-to-client updates over standard HTTP.",
+          "What is a Reverse Proxy? A server (like Nginx) sitting in front of backend services to handle SSL termination, load balancing, caching, and request routing."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "4. Databases & Storage (Questions 31–40)"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "SQL vs. NoSQL: Choose SQL for structured schemas, complex joins, and strict ACID transactions; choose NoSQL for flexible documents, high write throughput, and horizontal partitioning.",
+          "Explain ACID properties: Atomicity (all or nothing), Consistency (valid state transitions), Isolation (concurrent transactions don't corrupt each other), Durability (committed data survives crashes).",
+          "How do database indexes work? Usually B-Trees (or LSM-Trees for write-heavy engines) that trade extra storage and slower writes for O(log n) read lookups.",
+          "What is the N+1 query problem? Executing one query for N parent records followed by N separate queries for their children; fix it with JOINs or batched IN queries.",
+          "Normalization vs. Denormalization: Normalization eliminates data redundancy and update anomalies; denormalization duplicates data intentionally to speed up read-heavy queries.",
+          "Optimistic vs. Pessimistic Locking: Pessimistic locks rows during reads (SELECT FOR UPDATE); optimistic checks a version column at commit time and retries on conflict.",
+          "Database Sharding vs. Replication: Replication copies the same data across nodes for read scaling and high availability; sharding splits data subsets across nodes for write and storage scaling.",
+          "What is Connection Pooling? Reusing a warm pool of open database connections instead of paying TCP/TLS handshake overhead on every request.",
+          "Dirty Read vs. Phantom Read: A dirty read sees uncommitted data from another transaction; a phantom read sees new rows inserted by another transaction matching a range query.",
+          "When should you use Redis? For sub-millisecond caching, distributed locks, rate-limiting counters, pub/sub messaging, and leaderboards."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "5. System Design & Cloud Architecture (Questions 41–50)"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "Vertical vs. Horizontal Scaling: Vertical upgrades CPU/RAM on one machine (simple, has a hardware ceiling); horizontal adds more machines behind a load balancer.",
+          "State the CAP Theorem: During a network partition (P), a distributed store must choose between Consistency (C) and Availability (A).",
+          "Cache-Aside vs. Write-Through: Cache-aside loads data into cache only after a cache miss; write-through updates cache and database synchronously on every write.",
+          "How do you prevent a Cache Stampede? Use mutex locks on cache misses, staggered TTL jitter, or background refresh before expiration.",
+          "Why use a Message Queue (Kafka, RabbitMQ)? To decouple producers from consumers, absorb traffic spikes, and retry asynchronous background work reliably.",
+          "Consistent Hashing: Maps both servers and keys onto a hash ring so adding or removing a node only remaps K/N keys on average.",
+          "Monolith vs. Microservices: Start with a modular monolith for fast iteration; split into microservices only when team size or independent scaling bottlenecks justify operational complexity.",
+          "What is a CDN? A geographically distributed network of edge servers that caches static and dynamic assets close to end users to cut latency.",
+          "Circuit Breaker pattern: Stops calling a failing downstream service after a threshold of errors, failing fast and periodically testing recovery.",
+          "Observability pillars: Logs (discrete events), Metrics (aggregated numerical time-series), and Distributed Traces (end-to-end request paths across services)."
+        ]
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "quote",
+        "text": "Strong candidates don't just define terms—they explain trade-offs: when to use an approach, and when it breaks down."
+      }
+    ]
+  },
+  {
+    "title": "The 7 Coding Patterns That Solve 80% of DSA Interview Problems",
+    "slug": "7-coding-patterns-that-solve-dsa-interviews",
+    "excerpt": "Stop grinding random LeetCode problems. Learn how to recognize the seven recurring algorithmic patterns behind most technical coding rounds.",
+    "coverImage": "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Laptop displaying lines of code on a clean wooden workspace",
+    "tags": ["Algorithms", "DSA", "Coding Interviews", "Problem Solving"],
+    "featured": true,
+    "status": "published",
+    "publishedAt": "2026-12-01T14:30:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Candidates often fail coding interviews not because they lack syntax knowledge, but because they treat every question as brand new. In reality, most array, string, tree, and graph problems map directly to a small set of structural patterns."
+      },
+      {
+        "type": "heading",
+        "text": "1. Sliding Window"
+      },
+      {
+        "type": "paragraph",
+        "text": "Use Sliding Window whenever a problem asks for the longest, shortest, or target-sum contiguous subarray or substring. Instead of recomputing from scratch in O(n²), maintain a window [left, right] and expand or shrink it in O(n) total operations."
+      },
+      {
+        "type": "code",
+        "code": "// Longest substring without repeating characters - O(n)\nfunction lengthOfLongestSubstring(s) {\n  const lastSeen = new Map();\n  let left = 0, maxLen = 0;\n\n  for (let right = 0; right < s.length; right++) {\n    if (lastSeen.has(s[right]) && lastSeen.get(s[right]) >= left) {\n      left = lastSeen.get(s[right]) + 1;\n    }\n    lastSeen.set(s[right], right);\n    maxLen = Math.max(maxLen, right - left + 1);\n  }\n  return maxLen;\n}"
+      },
+      {
+        "type": "heading",
+        "text": "2. Two Pointers"
+      },
+      {
+        "type": "paragraph",
+        "text": "When working with sorted arrays, palindromes, or linked list cycles, two pointers moving toward each other or at different speeds eliminate nested loops."
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Opposite ends: Two Sum II (sorted input), Container With Most Water, Valid Palindrome.",
+          "Fast & Slow (Floyd's Cycle): Linked List Cycle detection, finding the middle node, Happy Number."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "3. Binary Search on Answer Space"
+      },
+      {
+        "type": "paragraph",
+        "text": "Binary search isn't just for sorted arrays. Whenever a problem asks to 'minimize the maximum' or 'maximize the minimum' and a feasibility check function is monotonic (false, false, true, true), binary search the answer range in O(n log(maxRange))."
+      },
+      {
+        "type": "heading",
+        "text": "4. Top-K Elements & Two Heaps"
+      },
+      {
+        "type": "paragraph",
+        "text": "Whenever you see 'K largest', 'K closest', or 'streaming median', reach for heaps. A min-heap of size K tracks the top K largest elements in O(n log k), while pairing a max-heap and min-heap gives O(1) median queries."
+      },
+      {
+        "type": "heading",
+        "text": "5. BFS & Topological Sort on Graphs"
+      },
+      {
+        "type": "paragraph",
+        "text": "Grids, word ladders, and dependency chains are graphs in disguise. Use multi-source BFS for simultaneous spread (rotting oranges, shortest distance to gates) and Kahn's algorithm (in-degree tracking) for course prerequisites or build order."
+      },
+      {
+        "type": "heading",
+        "text": "6. Backtracking with Pruning"
+      },
+      {
+        "type": "paragraph",
+        "text": "When asked to generate all valid combinations, permutations, subsets, or board placements, follow the Choose -> Explore -> Unchoose template and prune invalid branches early."
+      },
+      {
+        "type": "heading",
+        "text": "7. Monotonic Stack"
+      },
+      {
+        "type": "paragraph",
+        "text": "Whenever a problem asks for the 'next greater element', 'previous smaller element', or largest rectangle in a histogram, a monotonic stack resolves every element in O(n) amortized time."
+      },
+      {
+        "type": "callout",
+        "text": "Interview tip: Before writing code, state the pattern out loud—for example: 'Because we need a contiguous subarray with a constraint on unique characters, I can use a variable-size sliding window in O(n) time.'"
+      }
+    ]
+  },
+  {
+    "title": "How to Structure Any System Design Interview in 45 Minutes",
+    "slug": "how-to-structure-any-system-design-interview",
+    "excerpt": "A repeatable 4-step framework for navigating open-ended architecture interviews—from clarifying requirements to scaling bottlenecks without losing track of time.",
+    "coverImage": "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Engineering team collaborating around laptops and architecture notes",
+    "tags": ["System Design", "Architecture", "Senior Interviews", "Scalability"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-11-28T11:15:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "System design interviews feel intimidating because there is no single right answer. Interviewers aren't grading you on whether you draw the exact architecture diagram from a tech blog—they are evaluating how you navigate ambiguity, justify trade-offs, and identify failure points."
+      },
+      {
+        "type": "image",
+        "src": "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1600&q=85",
+        "alt": "Whiteboard planning diagram and sticky notes during a design session",
+        "caption": "Start with clear requirements and data flow before diving into infrastructure details."
+      },
+      {
+        "type": "heading",
+        "text": "Step 1: Clarify Scope & Constraints (Minutes 0–5)"
+      },
+      {
+        "type": "paragraph",
+        "text": "Never jump straight into drawing databases and load balancers. Spend five minutes narrowing down the problem space so you design the right system."
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Functional requirements: Pick the top 3 core user flows (e.g., for a URL shortener: shorten URL, redirect URL, basic click analytics).",
+          "Non-functional requirements: Clarify read-to-write ratio, latency targets (e.g., < 50ms redirect), availability vs. consistency needs, and scale (DAU / QPS).",
+          "Back-of-the-envelope math: Estimate peak QPS and 5-year storage only if it directly influences partitioning or caching decisions."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "Step 2: API Contract & Data Model (Minutes 5–12)"
+      },
+      {
+        "type": "paragraph",
+        "text": "Define the core endpoints and database tables/collections early. Concrete schemas make the rest of the discussion grounded and prevent hand-waving."
+      },
+      {
+        "type": "heading",
+        "text": "Step 3: High-Level End-to-End Design (Minutes 12–25)"
+      },
+      {
+        "type": "paragraph",
+        "text": "Draw the happy path from client to storage and back. Walk through each core functional requirement step by step, verifying that your diagram actually supports every feature you agreed on in Step 1."
+      },
+      {
+        "type": "heading",
+        "text": "Step 4: Deep Dives & Bottlenecks (Minutes 25–45)"
+      },
+      {
+        "type": "paragraph",
+        "text": "This is where strong candidates separate themselves. Proactively point out where your initial design will break under load and propose targeted solutions:"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "Hot keys & read spikes: Introduce Redis caching or CDN edge caching with explicit eviction and invalidation strategies.",
+          "Write throughput bottlenecks: Discuss database sharding keys (avoiding monotonic IDs that create hot shards) or async ingestion via Kafka.",
+          "Single points of failure: Explain multi-AZ replication, health checks, graceful degradation, and idempotent retries."
+        ]
+      },
+      {
+        "type": "quote",
+        "text": "Every architectural choice is a trade-off. Always state what you gain and what complexity you accept in return."
+      }
+    ]
+  },
+  {
+    "title": "Mastering Behavioral Interviews: Turning Everyday Projects Into High-Impact Stories",
+    "slug": "mastering-behavioral-interviews-star-method",
+    "excerpt": "How to build a compact story bank using the STAR+L framework so you can answer any leadership, conflict, or failure question with clarity and ownership.",
+    "coverImage": "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Confident professional smiling during a collaborative conversation",
+    "tags": ["Behavioral Interviews", "Career", "Communication", "STAR Method"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-11-25T08:45:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Many engineers treat behavioral rounds as a formality, only to lose offers at the final stage. Hiring managers use behavioral questions to answer one question: 'What is it actually like to work with this person when things get ambiguous or go wrong?'"
+      },
+      {
+        "type": "heading",
+        "text": "Upgrade STAR to STAR+L"
+      },
+      {
+        "type": "paragraph",
+        "text": "The classic STAR framework often produces flat, overly long stories. Keep Situation and Task under 30 seconds combined, spend 60% of your time on your specific Actions, quantify the Result, and close with the Learning."
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Situation (10%): Brief context—team, product, and stakes.",
+          "Task (10%): Your specific responsibility or goal.",
+          "Action (50%): Use 'I', not 'we'. Explain the options you considered, why you chose one, and how you aligned teammates.",
+          "Result (20%): Measurable outcome—latency reduced, bugs prevented, users onboarded, or deadline saved.",
+          "Learning (10%): What process or habit you changed afterward."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "Build a 5-Story Matrix"
+      },
+      {
+        "type": "paragraph",
+        "text": "You don't need 30 memorized scripts. Prepare five rich, real stories from internships, hackathons, or major projects—each mapped to multiple themes:"
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "A tough technical bug or production outage you debugged under pressure.",
+          "A technical disagreement with a teammate or mentor and how you resolved it with data.",
+          "A mistake, missed deadline, or failed approach—and how you owned it early.",
+          "A time you delivered impact despite unclear requirements or tight constraints.",
+          "A project where you took initiative beyond your assigned scope to improve user or developer experience."
+        ]
+      },
+      {
+        "type": "callout",
+        "text": "Red flag to avoid: Never blame teammates, managers, or 'bad requirements' for a failure. Demonstrate accountability and focus on what you controlled."
+      }
+    ]
+  }
+]

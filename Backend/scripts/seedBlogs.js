@@ -1,147 +1,167 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 import dotenv from "dotenv";
+import slugify from "slugify";
 import Blog from "../models/Blog.model.js";
 import User from "../models/User.model.js";
 
-dotenv.config();
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(scriptDirectory, "../.env") });
 
-const blogs = [
-  {
-    title: "How to Ace Your First AI Mock Interview: 7 Tips for Success",
-    slug: "ace-your-first-ai-mock-interview",
-    excerpt: "Discover the best strategies to master AI-powered interviews. Learn how Intervyo.xyz can help you land your dream job.",
-    content: `The job market is changing fast. Today, many companies are using artificial intelligence to screen candidates before they ever talk to a human recruiter. Whether it’s a recorded video response or a real-time conversation with a bot, the AI mock interview has become a critical step in the hiring process.
+function getContentText(content) {
+  if (typeof content === "string") return content.trim();
+  return content
+    .flatMap((block) => [
+      block.text,
+      ...(Array.isArray(block.items) ? block.items : []),
+    ])
+    .filter((value) => typeof value === "string")
+    .join(" ")
+    .trim();
+}
 
-But how do you impress an algorithm? Unlike human recruiters, AI looks for specific patterns in your speech, tone, and body language. If you want to stand out, you need to prepare differently.
-
-In this guide, we’ll walk you through the exact steps to master your first AI mock interview and how tools like Intervyo.xyz can give you the winning edge.
-
-1. Master Your Environment
-Your background and lighting matter more than you think. AI systems often analyze "visual noise." A cluttered background can distract the AI (and the human who eventually reviews the footage).
-Pro Tip: Use a neutral background and ensure your face is well-lit from the front. Avoid backlighting from windows.
-Check: Is your camera at eye level? This builds a better visual connection.
-
-2. Perfect Your Body Language
-AI algorithms often track eye contact and facial expressions to gauge confidence and engagement. 
-Look at the Camera, Not the Screen: Looking at the camera lens simulates eye contact.
-Smile Naturally: A warm smile at the beginning and end of your answer signals positivity.
-Practice with Intervyo: You can try AI mock interviews on Intervyo to see how your body language holds up under pressure.
-
-3. Focus on Keywords (But Stay Natural)
-Just like an ATS (Applicant Tracking System) scans your resume, AI interviewers listen for relevant keywords.
-Scenario: If you are applying for a Project Manager role, ensure you mention terms like "stakeholder management," "Agile," and "KPIs."
-The Balance: Don't just list keywords. Weave them into your stories naturally using the STAR Method (Situation, Task, Action, Result).
-
-4. Eliminate Verbal Fillers
-"Um," "uh," and "like" can lower your clarity score in an automated assessment. AI is designed to measure communication fluency.
-Actionable Tip: Take a breath before you start speaking. Pausing is better than filling the silence with noise.
-Simulator Benefit: Use Intervyo’s interview simulator to get real-time feedback on your speech patterns and filler word usage.
-
-5. Be Concise and Structured
-AI interviews often have strict time limits per question (e.g., 2 minutes). If you ramble, you might get cut off before you reach the most important part of your answer.
-Structure: Aim for a 90-second answer. 
-
-6. Treat it Like a Real Conversation
-It’s easy to feel robotic when talking to a computer. However, the best results come from candidates who remain personable. Imagine there is a person behind the camera lens.
-
-7. Review and Iterate
-The biggest advantage of an AI mock interview is the ability to watch yourself back. You’ll notice things you didn't realize you were doing—like touching your face or speaking too fast.
-
-Real-World Example: The "Tell Me About Yourself" Question
-Most AI interviews start here. A candidate who simply lists their resume will rank lower than one who tells a compelling story.
-Bad Example: "I've been a developer for 5 years. I know React and Node."
-Good Example: "Over the last 5 years, I've focused on building scalable web applications. My passion for AI led me to develop tools that increase productivity by 30%, much like the innovation happening at Intervyo."
-
-FAQ: Frequently Asked Questions
-What is an AI mock interview?
-An AI mock interview is a practice session where an artificial intelligence system acts as the interviewer. It asks questions, records your responses, and provides data-driven feedback on your performance.
-
-Does AI judge my personality?
-AI doesn't have "feelings," but it can detect behavioral traits through your choice of words, tone of voice, and facial expressions.
-
-How can I practice for an AI interview for free?
-You can start by recording yourself on your phone, but for professional feedback, using a dedicated tool is better. Practice this using Intervyo’s interview simulator to get the most accurate insights.
-
-Summary: Ready to Level Up?
-Preparing for the future of hiring doesn't have to be scary. With the right tools and mindset, you can turn the AI interview into your secret advantage.
-
-Start practicing today: Go to Intervyo.xyz and take your first AI-powered mock interview.`,
-    tags: ["AI Interview", "Career", "Mock Interview", "Job Hunt"],
-    status: "published",
-    featured: true,
-    publishedAt: new Date(),
-  },
-  {
-    title: "Cracking the FAANG Interview: A 3-Month Roadmap",
-    slug: "faang-roadmap",
-    excerpt: "A comprehensive guide on Data Structures, Algorithms, and behavioral preparation for top tech companies.",
-    content: "Content for FAANG roadmap...",
-    tags: ["Interview Prep", "Career", "FAANG"],
-    status: "published",
-    featured: true,
-    publishedAt: new Date(),
-  },
-  {
-    title: "10 React Performance Optimization Techniques",
-    slug: "react-performance",
-    excerpt: "Boost your web app speed using useMemo, useCallback, and dynamic imports in React.",
-    content: "Content for React performance...",
-    tags: ["React", "Frontend", "Optimization"],
-    status: "published",
-    featured: false,
-    publishedAt: new Date(),
+function validateBlog(blog, index) {
+  const label = `Blog at index ${index}`;
+  if (!blog || typeof blog !== "object" || Array.isArray(blog)) {
+    throw new Error(`${label} must be a JSON object.`);
   }
-];
+  if (typeof blog.title !== "string" || !blog.title.trim()) {
+    throw new Error(`${label} needs a non-empty title.`);
+  }
+  if (
+    typeof blog.excerpt !== "string" ||
+    !blog.excerpt.trim() ||
+    blog.excerpt.length > 300
+  ) {
+    throw new Error(`${label} needs an excerpt of 1-300 characters.`);
+  }
+  if (
+    !Array.isArray(blog.content) ||
+    blog.content.length === 0 ||
+    blog.content.some(
+      (block) =>
+        !block ||
+        typeof block !== "object" ||
+        typeof block.type !== "string",
+    )
+  ) {
+    throw new Error(`${label} content must be a non-empty array of typed blocks.`);
+  }
+  if (!getContentText(blog.content)) {
+    throw new Error(`${label} content must contain readable text.`);
+  }
+  if (
+    typeof blog.coverImage !== "string" ||
+    !/^https?:\/\//i.test(blog.coverImage)
+  ) {
+    throw new Error(`${label} needs an HTTP(S) coverImage URL.`);
+  }
+  if (typeof blog.coverImageAlt !== "string" || !blog.coverImageAlt.trim()) {
+    throw new Error(`${label} needs descriptive coverImageAlt text.`);
+  }
+  if (
+    blog.status !== undefined &&
+    !["draft", "published"].includes(blog.status)
+  ) {
+    throw new Error(`${label} status must be "draft" or "published".`);
+  }
+  if (
+    blog.tags !== undefined &&
+    (!Array.isArray(blog.tags) ||
+      blog.tags.some((tag) => typeof tag !== "string" || !tag.trim()))
+  ) {
+    throw new Error(`${label} tags must be an array of non-empty strings.`);
+  }
+}
 
-const seedBlogs = async () => {
+async function seedBlogs() {
+  const mongoURI = process.env.MONGODB_URL;
+  if (!mongoURI) {
+    throw new Error("Set MONGODB_URL in Backend/.env before seeding.");
+  }
+
+  const authorId = process.env.BLOG_SEED_AUTHOR_ID;
+  const authorEmail = process.env.BLOG_SEED_AUTHOR_EMAIL;
+  if (!authorId && !authorEmail) {
+    throw new Error(
+      "Set BLOG_SEED_AUTHOR_ID or BLOG_SEED_AUTHOR_EMAIL to an existing user.",
+    );
+  }
+  if (authorId && !mongoose.Types.ObjectId.isValid(authorId)) {
+    throw new Error("BLOG_SEED_AUTHOR_ID must be a valid MongoDB ObjectId.");
+  }
+
+  const seedPath = path.resolve(
+    process.cwd(),
+    process.argv[2] || process.env.BLOGS_SEED_FILE || "data/blogs.seed.json",
+  );
+  const blogs = JSON.parse(await readFile(seedPath, "utf8"));
+  if (!Array.isArray(blogs) || blogs.length === 0) {
+    throw new Error("The blog seed file must contain a non-empty JSON array.");
+  }
+  blogs.forEach(validateBlog);
+
+  const slugs = blogs.map((blog) =>
+    slugify(blog.slug || blog.title, { lower: true, strict: true }),
+  );
+  if (slugs.some((slug) => !slug) || new Set(slugs).size !== slugs.length) {
+    throw new Error("Each blog must resolve to a unique, non-empty slug.");
+  }
+
+  await mongoose.connect(mongoURI);
   try {
-    const mongoURI = process.env.MONGODB_URL || "mongodb://localhost:27017/intervyo";
-    await mongoose.connect(mongoURI);
-
-    console.log("Connected to MongoDB for seeding...");
-
-    // Find a user to be the author
-    let author = await User.findOne({ email: "admin@intervyo.xyz" });
-    
+    const author = authorId
+      ? await User.findById(authorId)
+      : await User.findOne({ email: authorEmail.trim().toLowerCase() });
     if (!author) {
-      author = await User.findOne({});
+      throw new Error("The configured blog seed author was not found.");
     }
 
-    if (!author) {
-      console.log("No user found in database. Creating a system user...");
-      author = new User({
-        name: "Intervyo Team",
-        email: "team@intervyo.xyz",
-        password: "system_password_123", // Will be hashed by pre-save hook
-        isVerified: true,
-        authProvider: "local"
-      });
-      await author.save();
+    for (const [index, blog] of blogs.entries()) {
+      const contentText = getContentText(blog.content);
+      const status = blog.status || "published";
+      const publishedAt =
+        status === "published"
+          ? blog.publishedAt
+            ? new Date(blog.publishedAt)
+            : new Date()
+          : null;
+
+      if (publishedAt && Number.isNaN(publishedAt.getTime())) {
+        throw new Error(`Blog at index ${index} has an invalid publishedAt date.`);
+      }
+
+      await Blog.updateOne(
+        { slug: slugs[index] },
+        {
+          $set: {
+            title: blog.title.trim(),
+            content: blog.content,
+            excerpt: blog.excerpt.trim(),
+            author: author._id,
+            tags: (blog.tags || []).map((tag) => tag.trim()),
+            coverImage: blog.coverImage,
+            coverImageAlt: blog.coverImageAlt.trim(),
+            status,
+            featured: Boolean(blog.featured),
+            readTime: Math.max(1, Math.ceil(contentText.split(/\s+/).length / 200)),
+            publishedAt,
+          },
+          $setOnInsert: { slug: slugs[index] },
+        },
+        { upsert: true, runValidators: true, setDefaultsOnInsert: true },
+      );
     }
 
-    console.log(`Using author: ${author.name} (${author._id})`);
-
-    // Prepare blogs with author ID
-    const blogsWithAuthor = blogs.map(blog => ({
-      ...blog,
-      author: author._id
-    }));
-
-    // Clear existing blogs (optional - set to false if you want to keep them)
-    const clearExisting = true;
-    if (clearExisting) {
-      await Blog.deleteMany({});
-      console.log("Cleared existing blogs.");
-    }
-
-    await Blog.insertMany(blogsWithAuthor);
-
-    console.log("✅ Blog posts seeded successfully!");
-    process.exit(0);
-  } catch (error) {
-    console.error("❌ Seeding failed:", error);
-    process.exit(1);
+    console.log(`Seeded ${blogs.length} blog(s) from ${seedPath}.`);
+  } finally {
+    await mongoose.disconnect();
   }
-};
+}
 
-seedBlogs();
+seedBlogs().catch((error) => {
+  console.error("Blog seeding failed:", error.message);
+  process.exitCode = 1;
+});

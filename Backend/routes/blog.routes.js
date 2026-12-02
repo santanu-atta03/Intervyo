@@ -17,18 +17,18 @@ router.get("/blogs", async (req, res) => {
       search = "",
       tag = "",
       author = "",
-      status = "published",
       sort = "-publishedAt",
     } = req.query;
 
-    const query = {};
-    console.log("Query : ", query);
+    const query = { status: "published" };
 
     // Search in title, content, and tags
     if (search) {
       query.$or = [
         { title: { $regex: search, $options: "i" } },
         { content: { $regex: search, $options: "i" } },
+        { "content.text": { $regex: search, $options: "i" } },
+        { "content.items": { $regex: search, $options: "i" } },
         { tags: { $regex: search, $options: "i" } },
       ];
     }
@@ -61,7 +61,6 @@ router.get("/blogs", async (req, res) => {
       likesCount: blog.likes?.length || 0,
       commentsCount: blog.comments?.length || 0,
     }));
-    console.log("Blogs whole : ", blogsWithCounts);
     res.json({
       success: true,
       blogs: blogsWithCounts,
@@ -94,9 +93,15 @@ router.get("/blogs/featured", async (req, res) => {
       .limit(6)
       .lean();
 
+    const blogsWithCounts = blogs.map((blog) => ({
+      ...blog,
+      likesCount: blog.likes?.length || 0,
+      commentsCount: blog.comments?.length || 0,
+    }));
+
     res.json({
       success: true,
-      blogs,
+      blogs: blogsWithCounts,
     });
   } catch (error) {
     res.status(500).json({
@@ -148,7 +153,7 @@ router.get("/blogs/:slugOrId", async (req, res) => {
       ? { _id: slugOrId }
       : { slug: slugOrId };
 
-    const blog = await Blog.findOne(query)
+    const blog = await Blog.findOne({ ...query, status: "published" })
       .populate("author", "name email avatar bio")
       .populate("comments.userId", "name avatar")
       .lean();
@@ -184,12 +189,24 @@ router.get("/blogs/:slugOrId", async (req, res) => {
 // =====================================
 router.post("/blogs", authenticate, async (req, res) => {
   try {
-    const { title, content, tags, coverImage, status } = req.body;
+    const { title, content, tags, coverImage, coverImageAlt, status } = req.body;
 
     if (!title || !content) {
       return res.status(400).json({
         success: false,
         message: "Title and content are required",
+      });
+    }
+    if (
+      typeof coverImage !== "string" ||
+      !/^https?:\/\//i.test(coverImage) ||
+      typeof coverImageAlt !== "string" ||
+      !coverImageAlt.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "A valid cover image URL and descriptive alt text are required",
       });
     }
 
@@ -201,6 +218,7 @@ router.post("/blogs", authenticate, async (req, res) => {
       content,
       tags: tags || [],
       coverImage,
+      coverImageAlt,
       author: req.user.id, // From auth middleware
       status: status || "draft",
       publishedAt: status === "published" ? new Date() : null,
@@ -232,7 +250,7 @@ router.post("/blogs", authenticate, async (req, res) => {
 router.put("/blogs/:id", authenticate, async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, content, tags, coverImage, status } = req.body;
+    const { title, content, tags, coverImage, coverImageAlt, status } = req.body;
 
     const blog = await Blog.findById(id);
 
@@ -256,6 +274,7 @@ router.put("/blogs/:id", authenticate, async (req, res) => {
     if (content) blog.content = content;
     if (tags) blog.tags = tags;
     if (coverImage !== undefined) blog.coverImage = coverImage;
+    if (coverImageAlt !== undefined) blog.coverImageAlt = coverImageAlt;
     if (status) {
       blog.status = status;
       if (status === "published" && !blog.publishedAt) {

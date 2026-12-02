@@ -58,6 +58,11 @@ const userSchema = new mongoose.Schema({
     default: false,
   },
 
+  welcomeEmailSent: {
+    type: Boolean,
+    default: false,
+  },
+
   // Reference to Profile model
   profile: {
     type: mongoose.Schema.Types.ObjectId,

@@ -1,16 +1,19 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BLOG_DATA } from "../src/data/blogData.js";
 import { INDEXABLE_PAGES, NOINDEX_PAGES } from "../src/data/seoPages.js";
 
 const siteUrl = "https://intervyo.xyz";
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const distDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../dist"
 );
 const sitemapPath = path.join(distDirectory, "sitemap.xml");
 const template = await readFile(path.join(distDirectory, "index.html"), "utf8");
+const blogSeedData = JSON.parse(
+  await readFile(path.join(projectRoot, "Backend/data/blogs.seed.json"), "utf8")
+);
 
 const escapeHtml = (value) =>
   String(value)
@@ -105,12 +108,13 @@ const createPageHtml = ({ route, title, description, noindex = false }) => {
   );
 };
 
-const articles = BLOG_DATA.map((article) => ({
-  route: `/blog/${article.slug}`,
-  title: article.title,
-  description: article.excerpt,
-  article,
-}));
+const articles = blogSeedData
+  .filter((article) => (article.status || "published") === "published")
+  .map((article) => ({
+    route: `/blog/${article.slug || article.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}`,
+    title: article.title,
+    description: article.excerpt,
+  }));
 const indexablePages = [
   ...INDEXABLE_PAGES,
   ...articles.map(({ route, title, description }) => ({
