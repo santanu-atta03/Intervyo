@@ -1,0 +1,487 @@
+[
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h1",
+    "text": "When asked 'Tell me about yourself', what is the best approach?",
+    "options": [
+      "Recite your entire resume line by line.",
+      "Talk about your hobbies and personal life in detail.",
+      "Summarize your professional journey, key achievements, and why you're a fit.",
+      "Ask the interviewer what they want to know."
+    ],
+    "correctAnswer": "Summarize your professional journey, key achievements, and why you're a fit.",
+    "explanation": "This question is an elevator pitch. Focus on your career highlights and relevance to the role."
+  },
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h2",
+    "text": "How should you handle the question 'What is your greatest weakness'?",
+    "options": [
+      "Say you have no weaknesses.",
+      "Mention a real weakness and how you are working to improve it.",
+      "Say you work too hard.",
+      "Refuse to answer as it's personal."
+    ],
+    "correctAnswer": "Mention a real weakness and how you are working to improve it.",
+    "explanation": "Authenticity matters. Show self-awareness and a growth mindset."
+  },
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h3",
+    "text": "What is the STAR method used for?",
+    "options": [
+      "Setting goals (Specific, Time-bound, Achievable, Realistic)",
+      "Structuring answers to behavioral questions (Situation, Task, Action, Result)",
+      "Analyzing stock market trends",
+      "A coding algorithm"
+    ],
+    "correctAnswer": "Structuring answers to behavioral questions (Situation, Task, Action, Result)",
+    "explanation": "The STAR method ensures your stories are structured, complete, and impactful."
+  },
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h4",
+    "text": "How should you answer 'Why do you want to work at our company?'",
+    "options": [
+      "Mention only the salary and benefits.",
+      "Connect the company's product, mission, or engineering culture with your skills and goals.",
+      "Say you applied everywhere and needed any job.",
+      "Repeat the job description back verbatim."
+    ],
+    "correctAnswer": "Connect the company's product, mission, or engineering culture with your skills and goals.",
+    "explanation": "Interviewers look for genuine alignment between what the company builds and what motivates you."
+  },
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h5",
+    "text": "When asked about a past failure or mistake, what makes the strongest response?",
+    "options": [
+      "Blame teammates or unclear requirements.",
+      "Claim you have never made a mistake in a project.",
+      "Own the mistake briefly, explain what went wrong, and highlight the process or habit you changed.",
+      "Downplay the impact and change the subject."
+    ],
+    "correctAnswer": "Own the mistake briefly, explain what went wrong, and highlight the process or habit you changed.",
+    "explanation": "Accountability and learning from setbacks demonstrate maturity and reliability."
+  },
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h6",
+    "text": "How do you handle a disagreement with a teammate over a technical approach?",
+    "options": [
+      "Insist on your idea until the teammate gives up.",
+      "Focus on trade-offs, data, and project goals, and test or compare options objectively.",
+      "Avoid speaking up to keep the peace even if risks are high.",
+      "Go straight to management without talking to the teammate."
+    ],
+    "correctAnswer": "Focus on trade-offs, data, and project goals, and test or compare options objectively.",
+    "explanation": "Constructive conflict grounded in trade-offs leads to better decisions and strong collaboration."
+  },
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h7",
+    "text": "What is the best way to explain a gap or shift in your experience or focus?",
+    "options": [
+      "Give vague or evasive answers.",
+      "State clearly what you focused on during that period, what you learned, and how it prepares you now.",
+      "Apologize repeatedly for the timeline.",
+      "Criticize past opportunities."
+    ],
+    "correctAnswer": "State clearly what you focused on during that period, what you learned, and how it prepares you now.",
+    "explanation": "Clarity and forward momentum turn any transition or gap into a coherent narrative."
+  },
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h8",
+    "text": "How should you describe your contribution in a group or team project?",
+    "options": [
+      "Use 'I' for every part of the project, even teammates' work.",
+      "Use only 'we' so individual ownership is unclear.",
+      "Acknowledge the team goal while clearly specifying the parts you owned and the measurable impact.",
+      "List every tool used without explaining your role."
+    ],
+    "correctAnswer": "Acknowledge the team goal while clearly specifying the parts you owned and the measurable impact.",
+    "explanation": "Balancing team credit with clear personal ownership shows both teamwork and accountability."
+  },
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h9",
+    "text": "How do you handle tight deadlines and shifting priorities?",
+    "options": [
+      "Work nonstop without clarifying what matters most.",
+      "Panic and stop updating stakeholders.",
+      "Clarify priorities with stakeholders, break work into high-impact milestones, and communicate risks early.",
+      "Drop testing and documentation secretly to finish faster."
+    ],
+    "correctAnswer": "Clarify priorities with stakeholders, break work into high-impact milestones, and communicate risks early.",
+    "explanation": "Prioritization and transparent communication protect quality when timelines tighten."
+  },
+  {
+    "categoryId": "hr",
+    "categoryTitle": "HR / Behavioral",
+    "categoryDescription": "Master common behavioral questions and refine your soft skills.",
+    "categoryIcon": "Users",
+    "categoryOrder": 0,
+    "questionId": "h10",
+    "text": "What is a strong question to ask at the end of an HR or behavioral interview?",
+    "options": [
+      "Do I get the job right now?",
+      "How soon can I take time off?",
+      "What does success look like in this role during the first 90 days?",
+      "Why is this role open if the last person left?"
+    ],
+    "correctAnswer": "What does success look like in this role during the first 90 days?",
+    "explanation": "Asking about early expectations shows initiative, focus on impact, and curiosity about team goals."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t1",
+    "text": "What is the time complexity of searching in a balanced Binary Search Tree (BST)?",
+    "options": ["O(n)", "O(log n)", "O(1)", "O(n log n)"],
+    "correctAnswer": "O(log n)",
+    "explanation": "In a balanced BST, each step cuts the search space in half, leading to logarithmic time complexity."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t2",
+    "text": "Which of the following is NOT a characteristic of RESTful APIs?",
+    "options": [
+      "Statelessness",
+      "Client-Server architecture",
+      "Stateful sessions stored on server",
+      "Cacheability"
+    ],
+    "correctAnswer": "Stateful sessions stored on server",
+    "explanation": "REST APIs are stateless; each request must contain all necessary information."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t3",
+    "text": "In React, what is the purpose of the useEffect hook?",
+    "options": [
+      "To manage local state",
+      "To handle side effects like data fetching or subscriptions",
+      "To create context",
+      "To optimize rendering performance directly"
+    ],
+    "correctAnswer": "To handle side effects like data fetching or subscriptions",
+    "explanation": "useEffect is designed to synchronize a component with an external system (side effects)."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t4",
+    "text": "Which data structure operates on a First-In, First-Out (FIFO) principle?",
+    "options": ["Stack", "Queue", "Binary Heap", "Trie"],
+    "correctAnswer": "Queue",
+    "explanation": "A queue removes elements in the exact order they were inserted, making it FIFO."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t5",
+    "text": "What does the 'I' stand for in ACID database transactions?",
+    "options": ["Indexing", "Isolation", "Idempotency", "Inheritance"],
+    "correctAnswer": "Isolation",
+    "explanation": "ACID stands for Atomicity, Consistency, Isolation, and Durability, ensuring concurrent transactions do not interfere."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t6",
+    "text": "Which HTTP status code indicates that a new resource has been successfully created?",
+    "options": ["200 OK", "201 Created", "204 No Content", "400 Bad Request"],
+    "correctAnswer": "201 Created",
+    "explanation": "HTTP 201 indicates the request succeeded and resulted in one or more new resources being created."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t7",
+    "text": "What is a deadlock in operating systems or concurrent programming?",
+    "options": [
+      "A CPU cache miss during context switching",
+      "A state where two or more processes wait indefinitely for resources held by each other",
+      "A memory leak caused by unfreed heap allocations",
+      "A network timeout on a TCP socket"
+    ],
+    "correctAnswer": "A state where two or more processes wait indefinitely for resources held by each other",
+    "explanation": "Deadlock occurs when circular resource dependencies block progress permanently without external intervention."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t8",
+    "text": "Why is a database index useful for read-heavy queries?",
+    "options": [
+      "It encrypts rows on disk automatically",
+      "It narrows down row lookups without scanning the entire table",
+      "It eliminates the need for primary keys",
+      "It compresses string columns into integers"
+    ],
+    "correctAnswer": "It narrows down row lookups without scanning the entire table",
+    "explanation": "Indexes organize key values in structures like B-trees for faster lookups at the cost of extra storage and write overhead."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t9",
+    "text": "In system design, what is the primary role of a load balancer?",
+    "options": [
+      "Compile source code into machine binaries",
+      "Distribute incoming traffic across multiple backend instances to improve availability and throughput",
+      "Replace database backups",
+      "Convert JSON payloads into binary protobufs"
+    ],
+    "correctAnswer": "Distribute incoming traffic across multiple backend instances to improve availability and throughput",
+    "explanation": "Load balancers prevent single-instance overload and route traffic away from unhealthy nodes."
+  },
+  {
+    "categoryId": "tech",
+    "categoryTitle": "Technical Fundamentals",
+    "categoryDescription": "Brush up on core CS concepts, algorithms, and system design.",
+    "categoryIcon": "Code",
+    "categoryOrder": 1,
+    "questionId": "t10",
+    "text": "What is the time complexity of binary search on a sorted array of n elements?",
+    "options": ["O(1)", "O(log n)", "O(n)", "O(n^2)"],
+    "correctAnswer": "O(log n)",
+    "explanation": "Binary search halves the remaining search interval after each comparison, taking O(log n) steps."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s1",
+    "text": "You notice a critical bug in production just before leaving for the weekend. What do you do?",
+    "options": [
+      "Ignore it and hope nobody notices until Monday.",
+      "Fix it immediately without telling anyone.",
+      "Assess the severity, notify the team/lead, and stay to fix or mitigation if critical.",
+      "Post about it on social media."
+    ],
+    "correctAnswer": "Assess the severity, notify the team/lead, and stay to fix or mitigation if critical.",
+    "explanation": "Responsibility and communication are key. escalating critical issues shows ownership."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s2",
+    "text": "A team member is constantly missing deadlines, affecting your work. How do you handle it?",
+    "options": [
+      "Complain to the manager immediately.",
+      "Do their work for them to avoid delays.",
+      "Talk to them privately to understand if they need help, then escalate if needed.",
+      "Publicly call them out in a meeting."
+    ],
+    "correctAnswer": "Talk to them privately to understand if they need help, then escalate if needed.",
+    "explanation": "Direct, empathetic communication resolves many issues before they need management intervention."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s3",
+    "text": "A stakeholder asks you to rush a feature by skipping security checks before a launch. What is the best response?",
+    "options": [
+      "Skip the checks silently so the launch isn't delayed.",
+      "Refuse rudely without offering options.",
+      "Explain the security risk clearly, propose a safe minimum check or phased rollout, and align with your lead.",
+      "Agree to skip checks and blame QA if an issue happens."
+    ],
+    "correctAnswer": "Explain the security risk clearly, propose a safe minimum check or phased rollout, and align with your lead.",
+    "explanation": "Protecting user data and system integrity while offering practical alternatives balances speed and safety."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s4",
+    "text": "Halfway through a sprint, product requirements change significantly. What should you do?",
+    "options": [
+      "Keep building the old spec and ignore the update.",
+      "Throw away everything and restart without telling the team.",
+      "Evaluate scope and timeline impact, confirm trade-offs with the product owner and tech lead, and adjust sprint goals.",
+      "Complain in public channels about scope creep."
+    ],
+    "correctAnswer": "Evaluate scope and timeline impact, confirm trade-offs with the product owner and tech lead, and adjust sprint goals.",
+    "explanation": "Making trade-offs explicit keeps expectations realistic when requirements shift mid-cycle."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s5",
+    "text": "You realize a bug you introduced earlier caused an outage during peak hours. How do you respond?",
+    "options": [
+      "Hide the commit and pretend it was an external issue.",
+      "Own it transparently, focus first on restoring service or rolling back, and document lessons in the postmortem.",
+      "Stop responding until the outage ends.",
+      "Blame the deployment pipeline."
+    ],
+    "correctAnswer": "Own it transparently, focus first on restoring service or rolling back, and document lessons in the postmortem.",
+    "explanation": "Fast mitigation and blameless learning matter far more during an incident than finger-pointing."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s6",
+    "text": "You are assigned a task using a framework or tool you have never used before. What is your first step?",
+    "options": [
+      "Say you cannot do it without trying.",
+      "Guess and push untested code directly to main.",
+      "Read the official docs, build a small spike or prototype, and ask targeted questions if blocked.",
+      "Wait for someone else to finish it for you."
+    ],
+    "correctAnswer": "Read the official docs, build a small spike or prototype, and ask targeted questions if blocked.",
+    "explanation": "Structured exploration and focused questions build competence quickly without wasting team time."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s7",
+    "text": "During code review, you see a pull request that works but has confusing logic and no edge-case tests. How should you comment?",
+    "options": [
+      "Approve it anyway just to move fast.",
+      "Write harsh remarks about the author's coding skill.",
+      "Give specific, constructive feedback pointing out edge cases and suggesting clearer structure.",
+      "Leave no comments and reject it silently."
+    ],
+    "correctAnswer": "Give specific, constructive feedback pointing out edge cases and suggesting clearer structure.",
+    "explanation": "Actionable, respectful code review feedback improves maintainability and helps teammates grow."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s8",
+    "text": "You have three urgent tasks due the same afternoon and cannot finish all three to a high standard alone. What do you do?",
+    "options": [
+      "Do all three halfway and hope they pass.",
+      "Pick one at random and ignore the other two.",
+      "Rank tasks by business/user impact, communicate status early, and ask to reprioritize or delegate where possible.",
+      "Stay silent until the deadline passes."
+    ],
+    "correctAnswer": "Rank tasks by business/user impact, communicate status early, and ask to reprioritize or delegate where possible.",
+    "explanation": "Early status updates and impact-based triage prevent surprise misses."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s9",
+    "text": "You notice a teammate accidentally shared sensitive user or company data in an unencrypted channel. What should you do?",
+    "options": [
+      "Ignore it so the teammate doesn't get in trouble.",
+      "Forward it to others to check if it's sensitive.",
+      "Alert the teammate and the appropriate security or lead contact right away so the data can be removed and contained.",
+      "Post about it publicly."
+    ],
+    "correctAnswer": "Alert the teammate and the appropriate security or lead contact right away so the data can be removed and contained.",
+    "explanation": "Prompt, discreet escalation limits exposure and supports proper incident handling."
+  },
+  {
+    "categoryId": "situational",
+    "categoryTitle": "Situational / Scenario",
+    "categoryDescription": "Practice navigating complex workplace scenarios and ethical dilemmas.",
+    "categoryIcon": "BrainCircuit",
+    "categoryOrder": 2,
+    "questionId": "s10",
+    "text": "A project you spent weeks building is put on hold due to a shift in company strategy. How do you react?",
+    "options": [
+      "Refuse to help with other initiatives.",
+      "Document what was built clearly so it can be resumed later, and pivot constructively to the new priority.",
+      "Delete your branch out of frustration.",
+      "Publicly criticize leadership's decision."
+    ],
+    "correctAnswer": "Document what was built clearly so it can be resumed later, and pivot constructively to the new priority.",
+    "explanation": "Preserving context and adapting smoothly shows resilience and alignment with broader goals."
+  }
+]

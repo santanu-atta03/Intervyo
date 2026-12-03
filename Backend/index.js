@@ -13,6 +13,7 @@ import { handleRazorpayWebhook } from "./controllers/Payment.controller.js";
 
 import interviewRoute from "./routes/interview.route.js";
 import learningHubRoutes from "./routes/learningHub.routes.js";
+import quizRoutes from "./routes/quiz.routes.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import dashboardRoutes from "./routes/Dashboard.route.js";
 import leaderboardRoutes from "./routes/Leaderboard.routes.js";
@@ -128,6 +129,7 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/learning-hub", learningHubRoutes);
+app.use("/api/quiz", quizRoutes);
 app.use("/api", blogRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/achievements", achievementRoutes);

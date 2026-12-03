@@ -994,5 +994,96 @@
         "text": "Be ready to zoom into any layer of your own project. If you list a tool, database, or protocol on your resume or in your pitch, make sure you can explain how it behaves under failure."
       }
     ]
-  }
+  },
+  {
+  "title": "The Hidden Signal in Technical Interviews: Pacing, Pauses, and Cutting Filler Words",
+  "slug": "pacing-pauses-cutting-filler-words-technical-interviews",
+  "excerpt": "What you say matters, but how you pace your explanation decides whether interviewers follow your logic. Learn how deliberate pauses and structured signposting eliminate filler words under pressure.",
+  "coverImage": "https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=1800&q=85",
+  "coverImageAlt": "Person speaking during an online video call at a clean desk setup",
+  "tags": ["Communication", "Interview Delivery", "Video Interviews", "Soft Skills"],
+  "featured": false,
+  "status": "published",
+  "publishedAt": "2026-12-03T06:00:00.000Z",
+  "content": [
+    {
+      "type": "paragraph",
+      "text": "When engineers prepare for interviews, almost every hour goes into algorithms, frameworks, and architecture diagrams. Yet in real hiring debriefs, interviewers frequently reject technically capable candidates with a single sentence: 'I couldn't follow their thought process.'"
+    },
+    {
+      "type": "paragraph",
+      "text": "Most of the time, that confusion isn't caused by weak engineering—it comes from nervous rushing, unstructured explanations, and verbal static like 'um', 'basically', 'kind of', and 'like' crowding out the key technical points."
+    },
+    {
+      "type": "quote",
+      "text": "A two-second silent pause sounds like confidence to an interviewer. Filling those same two seconds with 'um, basically, so like...' sounds like uncertainty."
+    },
+    {
+      "type": "heading",
+      "text": "Why Nervousness Triggers Filler Words"
+    },
+    {
+      "type": "paragraph",
+      "text": "Filler words happen when your mouth starts moving before your next clause is ready. In live coding or video interviews, silence feels uncomfortable, so your brain emits filler noise just to hold the floor while searching for the right variable name or architectural trade-off."
+    },
+    {
+      "type": "heading",
+      "text": "1. Replace Filler Words With a 'Thinking Bridge'"
+    },
+    {
+      "type": "paragraph",
+      "text": "Instead of vocalizing hesitation while you think, buy yourself clean thinking time with an explicit bridge phrase followed by real silence:"
+    },
+    {
+      "type": "list",
+      "ordered": false,
+      "items": [
+        "'Let me take five seconds to check the edge cases before I write this loop.'",
+        "'There are two ways to model this—let me compare their trade-offs first.'",
+        "'Let me trace through an example input to verify my pointer indices.'"
+      ]
+    },
+    {
+      "type": "heading",
+      "text": "2. Use Signposting Before Long Explanations"
+    },
+    {
+      "type": "paragraph",
+      "text": "When explaining a system design choice or a past project, tell the listener the shape of your answer before giving the details. Numbered signposts anchor the interviewer's attention and stop you from rambling:"
+    },
+    {
+      "type": "callout",
+      "text": "Example signpost: 'I solved that latency spike in three steps: first by indexing the lookup query, second by caching hot reads in Redis, and third by moving email dispatch to a background queue.'"
+    },
+    {
+      "type": "heading",
+      "text": "3. Aim for 130–150 Words Per Minute"
+    },
+    {
+      "type": "paragraph",
+      "text": "Under adrenaline, many candidates speed past 180 words per minute—blending sentences together so remote interviewers miss crucial constraints or complexity analysis. Deliberately drop your pace by 15 percent and end every sentence with a downward inflection and a full breath."
+    },
+    {
+      "type": "subheading",
+      "text": "A 5-Minute Daily Drill That Works"
+    },
+    {
+      "type": "list",
+      "ordered": true,
+      "items": [
+        "Pick one technical concept (such as how an index works or how JWT refresh rotation protects sessions).",
+        "Record yourself explaining it on camera for 60 seconds without notes.",
+        "Watch the playback once for eye line and posture, and listen once with your eyes closed to count filler words and rushed transitions.",
+        "Re-record the exact same 60-second answer immediately—cutting your word count by 20 percent."
+      ]
+    },
+    {
+      "type": "divider"
+    },
+    {
+      "type": "paragraph",
+      "text": "Clear delivery amplifies technical skill. When you slow down, signpost your structure, and let silence do the heavy lifting, interviewers spend their energy appreciating your engineering judgment instead of decoding your sentences."
+    }
+  ]
+}
 ]

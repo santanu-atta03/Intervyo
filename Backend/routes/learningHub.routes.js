@@ -136,39 +136,53 @@ router.post("/topics/:topicId/enroll", authenticate, async (req, res) => {
       });
     }
 
-    // Check if already enrolled
     let progress = await UserProgress.findOne({ userId, topicId });
-
-    if (progress) {
-      return res.status(400).json({
-        success: false,
-        message: "Already enrolled in this topic",
-      });
+    let xpAwarded = 0;
+    let newlyEnrolled = false;
+    if (!progress) {
+      try {
+        progress = await UserProgress.create({
+          userId,
+          topicId,
+          status: "in_progress",
+          completedModules: [],
+        });
+        newlyEnrolled = true;
+        await User.findByIdAndUpdate(userId, {
+          $inc: { "stats.xpPoints": 50 },
+        });
+        xpAwarded = 50;
+      } catch (error) {
+        if (error.code !== 11000) throw error;
+        progress = await UserProgress.findOne({ userId, topicId });
+        if (!progress) throw error;
+      }
     }
 
-    // Generate AI modules for this topic
-    const modules = await generateTopicContent(topic);
-
-    // Create user progress
-    progress = await UserProgress.create({
-      userId,
-      topicId,
-      status: "in_progress",
-      completedModules: [],
-    });
-
-    // Award XP for enrollment
-    await User.findByIdAndUpdate(userId, {
-      $inc: { "stats.xpPoints": 50 },
-    });
+    let modules = await Module.find({ topicId }).sort({ order: 1 });
+    let contentGenerationPending = false;
+    if (modules.length === 0) {
+      try {
+        modules = await generateTopicContent(topic);
+      } catch (error) {
+        contentGenerationPending = true;
+        console.error(
+          `Course enrollment succeeded, but module generation failed for topic ${topicId}:`,
+          error,
+        );
+      }
+    }
 
     res.json({
       success: true,
-      message: "Successfully enrolled in topic",
+      message: newlyEnrolled
+        ? "Successfully enrolled in topic"
+        : "You are enrolled in this topic",
       data: {
         progress,
         modules,
-        xpAwarded: 50,
+        xpAwarded,
+        contentGenerationPending,
       },
     });
   } catch (error) {

@@ -9,7 +9,8 @@
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules NODE_ENV=test jest",
     "seed:topics": "node scripts/seedTopics.js",
     "seed:blogs": "node scripts/seedBlogs.js",
-    "seed:interview-questions": "node scripts/seedInterviewQuestions.js"
+    "seed:interview-questions": "node scripts/seedInterviewQuestions.js",
+    "seed:quiz-questions": "node scripts/seedQuizQuestions.js"
   },
   "keywords": [],
   "author": "",

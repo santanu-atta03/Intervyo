@@ -1,763 +1,4 @@
-// import React, { useState, useEffect } from 'react';
-// import { ArrowLeft, BookOpen, Clock, Target, CheckCircle, Lock, Play, ChevronRight, TrendingUp, Lightbulb, Share2, Bookmark, Download, AlertCircle, FileText, Code, HelpCircle, Brain } from 'lucide-react';
-// import { useSelector } from 'react-redux';
-
-// const API_BASE_URL = 'http://localhost:5000/api';
-
-// export function TopicDetailPage({ topicId, onModuleSelect, onBack }) {
-//   const { token } = useSelector((state) => state.auth);
-//   // const [topic, setTopic] = useState(null);
-//   // const [modules, setModules] = useState([]);
-//   // const [loading, setLoading] = useState(true);
-//   // const [error, setError] = useState(null);
-//   const [enrolling, setEnrolling] = useState(false);
-
-//   // useEffect(() => {
-//   //   fetchTopicData();
-//   // }, [topicId]);
-
-//   // const fetchTopicData = async () => {
-//   //   setLoading(true);
-//   //   setError(null);
-
-//   //   try {
-//   //     const response = await fetch(`${API_BASE_URL}/learning-hub/topics/${topicId}`, {
-//   //       headers: {
-//   //         'Authorization': `Bearer ${token}`
-//   //       }
-//   //     });
-
-//   //     if (!response.ok) throw new Error('Failed to fetch topic');
-
-//   //     const data = await response.json();
-//   //     setTopic(data.data.topic);
-//   //     setModules(data.data.modules || []);
-
-//   //     // If enrolled but no modules, they're being generated
-//   //     if (data.data.isEnrolled && (!data.data.modules || data.data.modules.length === 0)) {
-//   //       setError('AI is generating your course content. Please refresh in a moment...');
-//   //     }
-//   //   } catch (err) {
-//   //     console.error('Error fetching topic:', err);
-//   //     setError(err.message);
-//   //   } finally {
-//   //     setLoading(false);
-//   //   }
-//   // };
-
-//   const handleEnroll = async () => {
-//     setEnrolling(true);
-//     try {
-//       const response = await fetch(`${API_BASE_URL}/learning-hub/topics/${topicId}/enroll`, {
-//         method: 'POST',
-//         headers: {
-//           'Authorization': `Bearer ${token}`,
-//           'Content-Type': 'application/json'
-//         }
-//       });
-
-//       if (response.ok) {
-//         const data = await response.json();
-//         alert(`✅ ${data.message}\n🎉 You earned ${data.data.xpAwarded} XP!\n🤖 AI is generating your personalized course modules...`);
-
-//         // Wait 2 seconds then refresh
-//         setTimeout(() => {
-//           fetchTopicData();
-//         }, 2000);
-//       } else {
-//         const error = await response.json();
-//         alert(error.message || 'Failed to enroll');
-//       }
-//     } catch (err) {
-//       console.error('Error enrolling:', err);
-//       alert('Failed to enroll. Please try again.');
-//     } finally {
-//       setEnrolling(false);
-//     }
-//   };
-
-//   const [topic, setTopic] = useState(null);
-//   const [modules, setModules] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState(null);
-//   const [isEnrolled, setIsEnrolled] = useState(false);
-
-//   useEffect(() => {
-//     fetchTopicData();
-//   }, [topicId]);
-
-//   const fetchTopicData = async () => {
-//     setLoading(true);
-//     setError(null);
-
-//     try {
-//       const response = await fetch(`${API_BASE_URL}/learning-hub/topics/${topicId}`, {
-//         headers: { 'Authorization': `Bearer ${token}` }
-//       });
-
-//       if (!response.ok) throw new Error('Failed to fetch topic');
-      // const module = data.data.modules; const content = data.data.content; // Adjust the variable and scope accordingly;
-//       const data = await response.json();
-//       console.log("Dta : ",data);
-//       setIsEnrolled(data.data.isEnrolled)
-//       setTopic(data.data.topic);
-//       setModules(data.data.modules || []);
-
-//       if (data.data.isEnrolled && (!data.data.modules || data.data.modules.length === 0)) {
-//         setError('AI is generating your course content. Please refresh in a moment...');
-//       }
-//     } catch (err) {
-//       console.error('Error fetching topic:', err);
-//       setError(err.message);
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   const getContentTypeIcon = (type) => {
-//     switch(type) {
-//       case 'text': return <FileText className="w-5 h-5" />;
-//       case 'code': return <Code className="w-5 h-5" />;
-//       case 'quiz': return <HelpCircle className="w-5 h-5" />;
-//       case 'project': return <Target className="w-5 h-5" />;
-//       default: return <BookOpen className="w-5 h-5" />;
-//     }
-//   };
-
-//   if (loading) {
-//     return (
-//       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
-//         <div className="text-center">
-//           <div className="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-//           <p className="text-gray-400">Loading course content...</p>
-//         </div>
-//       </div>
-//     );
-//   }
-
-//   if (!topic) {
-//     return (
-//       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
-//         <div className="text-center">
-//           <p className="text-red-400 mb-4">Topic not found</p>
-//           <button onClick={onBack} className="text-purple-400 hover:text-purple-300">
-//             Go Back
-//           </button>
-//         </div>
-//       </div>
-//     );
-//   }
-
-//   const userProgress = topic.userProgress;
-
-//   const completedCount = modules.filter(m =>
-//     userProgress?.completedModules?.some(cm => cm.moduleId === m._id)
-//   ).length;
-
-//   return (
-//     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-6">
-//       <div className="max-w-7xl mx-auto">
-//         <button
-//           onClick={onBack}
-//           className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition"
-//         >
-//           <ArrowLeft className="w-5 h-5" />
-//           <span>Back to Learning Hub</span>
-//         </button>
-
-//         {error && (
-//           <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
-//             <AlertCircle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-//             <p className="text-yellow-300 text-sm">{error}</p>
-//           </div>
-//         )}
-
-//         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-//           <div className="lg:col-span-2 space-y-6">
-//             {/* Topic Header */}
-//             <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-8">
-//               <div className="flex items-start gap-6 mb-6">
-//                 <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center text-5xl shadow-lg flex-shrink-0">
-//                   {topic.icon}
-//                 </div>
-//                 <div className="flex-1">
-//                   <div className="flex flex-wrap items-center gap-3 mb-3">
-//                     <span className="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-sm border border-blue-500/30">
-//                       {topic.domain}
-//                     </span>
-//                     <span className="px-3 py-1 bg-yellow-500/20 text-yellow-400 rounded-full text-sm border border-yellow-500/30">
-//                       {topic.difficulty}
-//                     </span>
-//                   </div>
-//                   <h1 className="text-4xl font-bold text-white mb-3">{topic.title}</h1>
-//                   <p className="text-gray-300 text-lg leading-relaxed">{topic.description}</p>
-//                 </div>
-//               </div>
-
-//               {isEnrolled && userProgress && (
-//                 <div className="mb-6">
-//                   <div className="flex justify-between items-center mb-2">
-//                     <span className="text-sm font-medium text-gray-400">Course Progress</span>
-//                     <span className="text-sm font-bold text-purple-400">{userProgress.progressPercentage || 0}%</span>
-//                   </div>
-//                   <div className="h-3 bg-gray-700/50 rounded-full overflow-hidden">
-//                     <div
-//                       className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-500"
-//                       style={{ width: `${userProgress.progressPercentage || 0}%` }}
-//                     ></div>
-//                   </div>
-//                   <div className="flex items-center gap-6 mt-4 text-sm text-gray-400">
-//                     <div className="flex items-center gap-2">
-//                       <CheckCircle className="w-4 h-4 text-emerald-400" />
-//                       <span>{completedCount}/{modules.length} modules completed</span>
-//                     </div>
-//                     <div className="flex items-center gap-2">
-//                       <Clock className="w-4 h-4 text-blue-400" />
-//                       <span>{Math.floor((userProgress.totalTimeSpent || 0) / 60)}h {(userProgress.totalTimeSpent || 0) % 60}m invested</span>
-//                     </div>
-//                   </div>
-//                 </div>
-//               )}
-
-//               <div className="grid grid-cols-3 gap-4">
-//                 <div className="bg-gray-700/30 rounded-xl p-4 text-center">
-//                   <Clock className="w-6 h-6 text-orange-400 mx-auto mb-2" />
-//                   <div className="text-2xl font-bold text-white mb-1">{topic.estimatedHours}h</div>
-//                   <div className="text-xs text-gray-400">Total Duration</div>
-//                 </div>
-//                 <div className="bg-gray-700/30 rounded-xl p-4 text-center">
-//                   <BookOpen className="w-6 h-6 text-purple-400 mx-auto mb-2" />
-//                   <div className="text-2xl font-bold text-white mb-1">{modules.length}</div>
-//                   <div className="text-xs text-gray-400">Modules</div>
-//                 </div>
-//                 <div className="bg-gray-700/30 rounded-xl p-4 text-center">
-//                   <TrendingUp className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
-//                   <div className="text-2xl font-bold text-white mb-1">{topic.difficulty}</div>
-//                   <div className="text-xs text-gray-400">Level</div>
-//                 </div>
-//               </div>
-
-//               {!isEnrolled && (
-//                 <div className="mt-6">
-//                   <button
-//                     onClick={handleEnroll}
-//                     disabled={enrolling}
-//                     className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-4 rounded-xl font-bold text-lg hover:shadow-lg hover:shadow-purple-500/50 transition disabled:opacity-50 disabled:cursor-not-allowed"
-//                   >
-//                     {enrolling ? '🤖 Enrolling & Generating Content...' : '✨ Enroll Now & Start Learning'}
-//                   </button>
-//                 </div>
-//               )}
-//             </div>
-
-//             {/* Course Curriculum */}
-//             {modules.length > 0 && (
-//               <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6">
-//                 <div className="flex items-center gap-3 mb-6">
-//                   <BookOpen className="w-6 h-6 text-purple-400" />
-//                   <h2 className="text-2xl font-bold text-white">Course Curriculum</h2>
-//                   <span className="ml-auto text-sm text-gray-400">{modules.length} modules</span>
-//                 </div>
-
-//                 <div className="space-y-3">
-//                   {modules.map((module, index) => {
-//                     const isCompleted = userProgress?.completedModules?.some(
-//                       cm => cm.moduleId === module._id
-//                     );
-//                     const isLocked = !isEnrolled || (index > 0 && !modules.slice(0, index).every(m =>
-//                       userProgress?.completedModules?.some(cm => cm.moduleId === m._id)
-//                     ));
-//                     const isCurrent = isEnrolled && !isCompleted && !isLocked;
-
-//                     return (
-//                       <div
-//                         key={module._id}
-//                         className={`bg-gray-700/30 rounded-xl border transition ${
-//                           isLocked
-//                             ? 'border-gray-700/30 opacity-60'
-//                             : isCurrent
-//                             ? 'border-purple-500/50 bg-purple-500/10'
-//                             : isCompleted
-//                             ? 'border-emerald-500/30'
-//                             : 'border-gray-700/30 hover:border-gray-600/50'
-//                         }`}
-//                       >
-//                         <div className="p-4">
-//                           <div className="flex items-center justify-between">
-//                             <div className="flex items-center gap-4 flex-1">
-//                               <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-//                                 isCompleted
-//                                   ? 'bg-emerald-500/20 text-emerald-400'
-//                                   : isCurrent
-//                                   ? 'bg-purple-500/20 text-purple-400'
-//                                   : isLocked
-//                                   ? 'bg-gray-700/30 text-gray-500'
-//                                   : 'bg-gray-700/50 text-gray-400'
-//                               }`}>
-//                                 {isCompleted ? (
-//                                   <CheckCircle className="w-6 h-6" />
-//                                 ) : isLocked ? (
-//                                   <Lock className="w-5 h-5" />
-//                                 ) : (
-//                                   getContentTypeIcon(module.contentType)
-//                                 )}
-//                               </div>
-
-//                               <div className="flex-1">
-//                                 <h3 className="text-white font-semibold mb-1">{module.title}</h3>
-//                                 <p className="text-sm text-gray-400">{module.description}</p>
-//                               </div>
-//                             </div>
-
-//                             <div className="flex items-center gap-4">
-//                               <div className="text-right">
-//                                 <div className="text-sm text-gray-400 flex items-center gap-1">
-//                                   <Clock className="w-4 h-4" />
-//                                   {module.estimatedMinutes} min
-//                                 </div>
-//                               </div>
-
-//                               {!isLocked && (
-//                                 <button
-//                                   onClick={() => onModuleSelect(module._id)}
-//                                   className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
-//                                     isCompleted
-//                                       ? 'bg-gray-700/50 text-gray-300 hover:bg-gray-700'
-//                                       : isCurrent
-//                                       ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg'
-//                                       : 'bg-gray-700/50 text-gray-300 hover:bg-gray-700'
-//                                   }`}
-//                                 >
-//                                   {isCompleted ? 'Review' : isCurrent ? 'Continue' : 'Start'}
-//                                   <ChevronRight className="w-4 h-4" />
-//                                 </button>
-//                               )}
-//                             </div>
-//                           </div>
-//                         </div>
-//                       </div>
-//                     );
-//                   })}
-//                 </div>
-//               </div>
-//             )}
-//           </div>
-
-//           {/* Sidebar */}
-//           <div className="space-y-6">
-//             {/* Prerequisites */}
-//             {topic.prerequisites && topic.prerequisites.length > 0 && (
-//               <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6">
-//                 <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-//                   <Lightbulb className="w-5 h-5 text-yellow-400" />
-//                   Prerequisites
-//                 </h3>
-//                 <ul className="space-y-2">
-//                   {topic.prerequisites.map((prereq, idx) => (
-//                     <li key={idx} className="flex items-center gap-2 text-sm text-gray-300">
-//                       <div className="w-1.5 h-1.5 bg-purple-400 rounded-full"></div>
-//                       {prereq}
-//                     </li>
-//                   ))}
-//                 </ul>
-//               </div>
-//             )}
-
-//             {/* Tags */}
-//             {topic.tags && topic.tags.length > 0 && (
-//               <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6">
-//                 <h3 className="text-lg font-bold text-white mb-4">Topics Covered</h3>
-//                 <div className="flex flex-wrap gap-2">
-//                   {topic.tags.map((tag, idx) => (
-//                     <span key={idx} className="px-3 py-1 bg-gray-700/50 text-gray-300 rounded-lg text-sm border border-gray-600/30">
-//                       #{tag}
-//                     </span>
-//                   ))}
-//                 </div>
-//               </div>
-//             )}
-
-//             {/* Actions */}
-//             <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6 space-y-3">
-//               <button className="w-full bg-gray-700/50 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2">
-//                 <Bookmark className="w-5 h-5" />
-//                 Save for Later
-//               </button>
-//               <button className="w-full bg-gray-700/50 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2">
-//                 <Share2 className="w-5 h-5" />
-//                 Share Course
-//               </button>
-//               <button className="w-full bg-gray-700/50 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2">
-//                 <Download className="w-5 h-5" />
-//                 Download Resources
-//               </button>
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }
-
-// export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
-//   const [topic, setTopic] = useState(null);
-//   const [modules, setModules] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState(null);
-//   const [enrolling, setEnrolling] = useState(false);
-
-//   React.useEffect(() => {
-//     fetchTopicData();
-//   }, [topicId]);
-
-//   const fetchTopicData = async () => {
-//     setLoading(true);
-//     setError(null);
-
-//     try {
-//       // Simulated API call
-//       await new Promise(resolve => setTimeout(resolve, 1000));
-
-//       // Mock data
-//       setTopic({
-//         _id: topicId,
-//         icon: '⚛️',
-//         title: 'React Fundamentals',
-//         description: 'Master the core concepts of React including components, state, and props',
-//         domain: 'Frontend',
-//         difficulty: 'Intermediate',
-//         estimatedHours: 12,
-//         isEnrolled: true,
-//         userProgress: {
-//           progressPercentage: 30,
-//           completedModules: ['module-1'],
-//           totalTimeSpent: 180
-//         },
-//         prerequisites: ['JavaScript ES6', 'HTML & CSS'],
-//         tags: ['React', 'Components', 'Hooks', 'State Management']
-//       });
-
-//       setModules([
-//         {
-//           _id: 'module-1',
-//           title: 'Introduction to React',
-//           description: 'Learn what React is and why it matters',
-//           estimatedMinutes: 30,
-//           contentType: 'text'
-//         },
-//         {
-//           _id: 'module-2',
-//           title: 'React Components',
-//           description: 'Understanding functional and class components',
-//           estimatedMinutes: 45,
-//           contentType: 'code'
-//         },
-//         {
-//           _id: 'module-3',
-//           title: 'State and Props',
-//           description: 'Managing component state and passing data',
-//           estimatedMinutes: 40,
-//           contentType: 'text'
-//         }
-//       ]);
-//     } catch (err) {
-//       console.error('Error fetching topic:', err);
-//       setError(err.message);
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   const handleEnroll = async () => {
-//     setEnrolling(true);
-//     try {
-//       await new Promise(resolve => setTimeout(resolve, 1000));
-//       alert(`✅ Successfully enrolled!\n🎉 You earned 100 XP!`);
-//       fetchTopicData();
-//     } catch (err) {
-//       console.error('Error enrolling:', err);
-//       alert('Failed to enroll. Please try again.');
-//     } finally {
-//       setEnrolling(false);
-//     }
-//   };
-
-//   const getContentTypeIcon = (type) => {
-//     switch(type) {
-//       case 'text': return <FileText className="w-5 h-5" />;
-//       case 'code': return <Code className="w-5 h-5" />;
-//       case 'quiz': return <HelpCircle className="w-5 h-5" />;
-//       case 'project': return <Target className="w-5 h-5" />;
-//       default: return <BookOpen className="w-5 h-5" />;
-//     }
-//   };
-
-//   if (loading) {
-//     return (
-//       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
-//         <div className="text-center">
-//           <div className="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-//           <p className="text-gray-400">Loading course content...</p>
-//         </div>
-//       </div>
-//     );
-//   }
-
-//   if (!topic) {
-//     return (
-//       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
-//         <div className="text-center">
-//           <p className="text-red-400 mb-4">Topic not found</p>
-//           <button onClick={onBack} className="text-purple-400 hover:text-purple-300">
-//             Go Back
-//           </button>
-//         </div>
-//       </div>
-//     );
-//   }
-
-//   const userProgress = topic.userProgress;
-//   const isEnrolled = topic.isEnrolled;
-//   const completedCount = modules.filter(m =>
-//     userProgress?.completedModules?.includes(m._id)
-//   ).length;
-
-//   return (
-//     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-6">
-//       <div className="max-w-7xl mx-auto">
-//         <button
-//           onClick={onBack}
-//           className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition"
-//         >
-//           <ArrowLeft className="w-5 h-5" />
-//           <span>Back to Learning Hub</span>
-//         </button>
-
-//         {error && (
-//           <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
-//             <AlertCircle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-//             <p className="text-yellow-300 text-sm">{error}</p>
-//           </div>
-//         )}
-
-//         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-//           <div className="lg:col-span-2 space-y-6">
-//             <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-8">
-//               <div className="flex items-start gap-6 mb-6">
-//                 <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center text-5xl shadow-lg flex-shrink-0">
-//                   {topic.icon}
-//                 </div>
-//                 <div className="flex-1">
-//                   <div className="flex flex-wrap items-center gap-3 mb-3">
-//                     <span className="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-sm border border-blue-500/30">
-//                       {topic.domain}
-//                     </span>
-//                     <span className="px-3 py-1 bg-yellow-500/20 text-yellow-400 rounded-full text-sm border border-yellow-500/30">
-//                       {topic.difficulty}
-//                     </span>
-//                   </div>
-//                   <h1 className="text-4xl font-bold text-white mb-3">{topic.title}</h1>
-//                   <p className="text-gray-300 text-lg leading-relaxed">{topic.description}</p>
-//                 </div>
-//               </div>
-
-//               {isEnrolled && userProgress && (
-//                 <div className="mb-6">
-//                   <div className="flex justify-between items-center mb-2">
-//                     <span className="text-sm font-medium text-gray-400">Course Progress</span>
-//                     <span className="text-sm font-bold text-purple-400">{userProgress.progressPercentage || 0}%</span>
-//                   </div>
-//                   <div className="h-3 bg-gray-700/50 rounded-full overflow-hidden">
-//                     <div
-//                       className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-500"
-//                       style={{ width: `${userProgress.progressPercentage || 0}%` }}
-//                     ></div>
-//                   </div>
-//                   <div className="flex items-center gap-6 mt-4 text-sm text-gray-400">
-//                     <div className="flex items-center gap-2">
-//                       <CheckCircle className="w-4 h-4 text-emerald-400" />
-//                       <span>{completedCount}/{modules.length} modules completed</span>
-//                     </div>
-//                     <div className="flex items-center gap-2">
-//                       <Clock className="w-4 h-4 text-blue-400" />
-//                       <span>{Math.floor((userProgress.totalTimeSpent || 0) / 60)}h {(userProgress.totalTimeSpent || 0) % 60}m invested</span>
-//                     </div>
-//                   </div>
-//                 </div>
-//               )}
-
-//               <div className="grid grid-cols-3 gap-4">
-//                 <div className="bg-gray-700/30 rounded-xl p-4 text-center">
-//                   <Clock className="w-6 h-6 text-orange-400 mx-auto mb-2" />
-//                   <div className="text-2xl font-bold text-white mb-1">{topic.estimatedHours}h</div>
-//                   <div className="text-xs text-gray-400">Total Duration</div>
-//                 </div>
-//                 <div className="bg-gray-700/30 rounded-xl p-4 text-center">
-//                   <BookOpen className="w-6 h-6 text-purple-400 mx-auto mb-2" />
-//                   <div className="text-2xl font-bold text-white mb-1">{modules.length}</div>
-//                   <div className="text-xs text-gray-400">Modules</div>
-//                 </div>
-//                 <div className="bg-gray-700/30 rounded-xl p-4 text-center">
-//                   <TrendingUp className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
-//                   <div className="text-2xl font-bold text-white mb-1">{topic.difficulty}</div>
-//                   <div className="text-xs text-gray-400">Level</div>
-//                 </div>
-//               </div>
-
-//               {!isEnrolled && (
-//                 <div className="mt-6">
-//                   <button
-//                     onClick={handleEnroll}
-//                     disabled={enrolling}
-//                     className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-4 rounded-xl font-bold text-lg hover:shadow-lg hover:shadow-purple-500/50 transition disabled:opacity-50"
-//                   >
-//                     {enrolling ? '🤖 Enrolling...' : '✨ Enroll Now & Start Learning'}
-//                   </button>
-//                 </div>
-//               )}
-//             </div>
-
-//             {modules.length > 0 && (
-//               <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6">
-//                 <div className="flex items-center gap-3 mb-6">
-//                   <BookOpen className="w-6 h-6 text-purple-400" />
-//                   <h2 className="text-2xl font-bold text-white">Course Curriculum</h2>
-//                   <span className="ml-auto text-sm text-gray-400">{modules.length} modules</span>
-//                 </div>
-
-//                 <div className="space-y-3">
-//                   {modules.map((module, index) => {
-//                     const isCompleted = userProgress?.completedModules?.includes(module._id);
-//                     const isLocked = !isEnrolled;
-//                     const isCurrent = isEnrolled && !isCompleted && !isLocked;
-
-//                     return (
-//                       <div
-//                         key={module._id}
-//                         className={`bg-gray-700/30 rounded-xl border transition ${
-//                           isLocked
-//                             ? 'border-gray-700/30 opacity-60'
-//                             : isCurrent
-//                             ? 'border-purple-500/50 bg-purple-500/10'
-//                             : isCompleted
-//                             ? 'border-emerald-500/30'
-//                             : 'border-gray-700/30 hover:border-gray-600/50'
-//                         }`}
-//                       >
-//                         <div className="p-4">
-//                           <div className="flex items-center justify-between">
-//                             <div className="flex items-center gap-4 flex-1">
-//                               <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-//                                 isCompleted
-//                                   ? 'bg-emerald-500/20 text-emerald-400'
-//                                   : isCurrent
-//                                   ? 'bg-purple-500/20 text-purple-400'
-//                                   : isLocked
-//                                   ? 'bg-gray-700/30 text-gray-500'
-//                                   : 'bg-gray-700/50 text-gray-400'
-//                               }`}>
-//                                 {isCompleted ? (
-//                                   <CheckCircle className="w-6 h-6" />
-//                                 ) : isLocked ? (
-//                                   <Lock className="w-5 h-5" />
-//                                 ) : (
-//                                   getContentTypeIcon(module.contentType)
-//                                 )}
-//                               </div>
-
-//                               <div className="flex-1">
-//                                 <h3 className="text-white font-semibold mb-1">{module.title}</h3>
-//                                 <p className="text-sm text-gray-400">{module.description}</p>
-//                               </div>
-//                             </div>
-
-//                             <div className="flex items-center gap-4">
-//                               <div className="text-right">
-//                                 <div className="text-sm text-gray-400 flex items-center gap-1">
-//                                   <Clock className="w-4 h-4" />
-//                                   {module.estimatedMinutes} min
-//                                 </div>
-//                               </div>
-
-//                               {!isLocked && (
-//                                 <button
-//                                   onClick={() => onModuleSelect(module._id)}
-//                                   className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
-//                                     isCompleted
-//                                       ? 'bg-gray-700/50 text-gray-300 hover:bg-gray-700'
-//                                       : isCurrent
-//                                       ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg'
-//                                       : 'bg-gray-700/50 text-gray-300 hover:bg-gray-700'
-//                                   }`}
-//                                 >
-//                                   {isCompleted ? 'Review' : isCurrent ? 'Continue' : 'Start'}
-//                                   <ChevronRight className="w-4 h-4" />
-//                                 </button>
-//                               )}
-//                             </div>
-//                           </div>
-//                         </div>
-//                       </div>
-//                     );
-//                   })}
-//                 </div>
-//               </div>
-//             )}
-//           </div>
-
-//           <div className="space-y-6">
-//             {topic.prerequisites && topic.prerequisites.length > 0 && (
-//               <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6">
-//                 <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-//                   <Lightbulb className="w-5 h-5 text-yellow-400" />
-//                   Prerequisites
-//                 </h3>
-//                 <ul className="space-y-2">
-//                   {topic.prerequisites.map((prereq, idx) => (
-//                     <li key={idx} className="flex items-center gap-2 text-sm text-gray-300">
-//                       <div className="w-1.5 h-1.5 bg-purple-400 rounded-full"></div>
-//                       {prereq}
-//                     </li>
-//                   ))}
-//                 </ul>
-//               </div>
-//             )}
-
-//             {topic.tags && topic.tags.length > 0 && (
-//               <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6">
-//                 <h3 className="text-lg font-bold text-white mb-4">Topics Covered</h3>
-//                 <div className="flex flex-wrap gap-2">
-//                   {topic.tags.map((tag, idx) => (
-//                     <span key={idx} className="px-3 py-1 bg-gray-700/50 text-gray-300 rounded-lg text-sm border border-gray-600/30">
-//                       #{tag}
-//                     </span>
-//                   ))}
-//                 </div>
-//               </div>
-//             )}
-
-//             <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6 space-y-3">
-//               <button className="w-full bg-gray-700/50 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2">
-//                 <Bookmark className="w-5 h-5" />
-//                 Save for Later
-//               </button>
-//               <button className="w-full bg-gray-700/50 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2">
-//                 <Share2 className="w-5 h-5" />
-//                 Share Course
-//               </button>
-//               <button className="w-full bg-gray-700/50 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2">
-//                 <Download className="w-5 h-5" />
-//                 Download Resources
-//               </button>
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }
-
-import React, { useState, useEffect } from "react";
+import React, { useContext, useState, useEffect } from "react";
 import {
   ArrowLeft,
   BookOpen,
@@ -765,7 +6,6 @@ import {
   Target,
   CheckCircle,
   Lock,
-  Play,
   ChevronRight,
   TrendingUp,
   Lightbulb,
@@ -776,16 +16,21 @@ import {
   FileText,
   Code,
   HelpCircle,
-  Brain,
 } from "lucide-react";
 import { useSelector } from "react-redux";
 import { notify } from "../../utils/sileoNotifications";
 import { IntervyoLoader } from "../Loader/Loader";
+import { ThemeContext } from "../shared/ThemeContext";
+import { NIKE_CSS } from "../../pages/Dashboard";
+import { BASE_URL } from "../../services/apis.js";
 
-const API_BASE_URL = "https://intervyo.onrender.com/api";
+const API_BASE_URL = `${BASE_URL}/learning-hub`;
 
 export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
   const { token } = useSelector((state) => state.auth);
+  const { theme } = useContext(ThemeContext);
+  const nkTheme = theme === "dark" ? "dark" : "light";
+
   const [topic, setTopic] = useState(null);
   const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -803,7 +48,7 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/learning-hub/topics/${topicId}`,
+        `${API_BASE_URL}/topics/${topicId}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -817,7 +62,9 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
       }
 
       const data = await response.json();
-      console.log("Topic data received:", data);
+      if (!data.success || !data.data) {
+        throw new Error(data.message || "Failed to fetch topic");
+      }
 
       setIsEnrolled(data.data.isEnrolled);
       setTopic(data.data.topic);
@@ -828,7 +75,7 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
         (!data.data.modules || data.data.modules.length === 0)
       ) {
         setError(
-          "AI is generating your course content. Please refresh in a moment...",
+          "You are enrolled, but course content is not available yet. Please try again later.",
         );
       }
     } catch (err) {
@@ -843,7 +90,7 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
     setEnrolling(true);
     try {
       const response = await fetch(
-        `${API_BASE_URL}/learning-hub/topics/${topicId}/enroll`,
+        `${API_BASE_URL}/topics/${topicId}/enroll`,
         {
           method: "POST",
           headers: {
@@ -853,18 +100,25 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
         },
       );
 
-      if (response.ok) {
-        const data = await response.json();
+      const data = await response.json();
+      if (response.ok && data.success) {
         notify.success(data.message);
-        notify.success(`You earned ${data.data.xpAwarded} XP!`);
+        if (data.data?.xpAwarded) {
+          notify.success(`You earned ${data.data.xpAwarded} XP!`);
+        }
+        if (data.data?.contentGenerationPending) {
+          notify.error(
+            "You are enrolled, but course content could not be generated yet. Please try again later.",
+          );
+        }
+        setIsEnrolled(true);
 
         // Wait 2 seconds then refresh to show generated modules
         setTimeout(() => {
           fetchTopicData();
         }, 2000);
       } else {
-        const error = await response.json();
-        notify.error(error.message || "Failed to enroll");
+        notify.error(data.message || "Failed to enroll");
       }
     } catch (err) {
       console.error("Error enrolling:", err);
@@ -1039,32 +293,45 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
   const getContentTypeIcon = (type) => {
     switch (type) {
       case "text":
-        return <FileText className="w-5 h-5" />;
+        return <FileText className="w-5 h-5" aria-hidden="true" />;
       case "code":
-        return <Code className="w-5 h-5" />;
+        return <Code className="w-5 h-5" aria-hidden="true" />;
       case "quiz":
-        return <HelpCircle className="w-5 h-5" />;
+        return <HelpCircle className="w-5 h-5" aria-hidden="true" />;
       case "project":
-        return <Target className="w-5 h-5" />;
+        return <Target className="w-5 h-5" aria-hidden="true" />;
       default:
-        return <BookOpen className="w-5 h-5" />;
+        return <BookOpen className="w-5 h-5" aria-hidden="true" />;
     }
   };
 
   if (loading) {
-    return <IntervyoLoader label="Loading course content" />;
+    return (
+      <div
+        className="nk-root flex items-center justify-center"
+        data-nk-theme={nkTheme}
+      >
+        <style>{NIKE_CSS}</style>
+        <IntervyoLoader label="Loading course content" />
+      </div>
+    );
   }
 
   if (!topic) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
-          <p className="text-red-400 mb-4">Topic not found</p>
-          <button
-            onClick={onBack}
-            className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl font-semibold hover:shadow-lg transition"
-          >
+      <div
+        className="nk-root min-h-screen flex items-center justify-center p-6"
+        data-nk-theme={nkTheme}
+      >
+        <style>{NIKE_CSS}</style>
+        <div className="nk-tile p-10 max-w-md w-full text-center border border-[var(--nk-hairline)] nk-rise">
+          <AlertCircle
+            className="w-12 h-12 mx-auto mb-4"
+            style={{ color: "var(--nk-sale)" }}
+            aria-hidden="true"
+          />
+          <p className="nk-body-strong mb-6">Topic not found</p>
+          <button onClick={onBack} className="nk-btn nk-btn-primary">
             Go Back
           </button>
         </div>
@@ -1076,77 +343,86 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
   const completedCount = modules.filter((m) =>
     userProgress?.completedModules?.some((cm) => cm.moduleId === m._id),
   ).length;
+  const progressPct = userProgress?.progressPercentage || 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className="nk-root" data-nk-theme={nkTheme}>
+      <style>{NIKE_CSS}</style>
+
+      <main className="nk-container nk-section-last pt-6 md:pt-10">
         <button
           onClick={onBack}
-          className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition"
+          className="nk-btn nk-btn-secondary nk-btn-sm mb-6 nk-rise"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Back to Learning Hub</span>
         </button>
 
         {error && (
-          <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-6 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-            <p className="text-yellow-300 text-sm">{error}</p>
+          <div
+            className="nk-tile p-4 mb-6 border flex items-start gap-3 nk-rise"
+            style={{ borderColor: "var(--nk-sale)" }}
+          >
+            <AlertCircle
+              className="w-5 h-5 shrink-0 mt-0.5"
+              style={{ color: "var(--nk-sale)" }}
+              aria-hidden="true"
+            />
+            <p className="nk-caption font-normal">{error}</p>
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left / Main Course Column */}
           <div className="lg:col-span-2 space-y-6">
-            <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-8">
-              <div className="flex items-start gap-6 mb-6">
-                <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center text-5xl shadow-lg flex-shrink-0">
+            <div className="nk-tile p-6 md:p-8 border border-[var(--nk-hairline)] nk-rise">
+              <div className="flex flex-col sm:flex-row items-start gap-6 mb-6">
+                <div className="w-20 h-20 bg-[var(--nk-canvas)] border border-[var(--nk-hairline)] flex items-center justify-center text-4xl shrink-0">
                   {topic.icon}
                 </div>
-                <div className="flex-1">
-                  <div className="flex flex-wrap items-center gap-3 mb-3">
-                    <span className="px-3 py-1 bg-blue-500/20 text-blue-400 rounded-full text-sm border border-blue-500/30">
-                      {topic.domain}
-                    </span>
-                    <span className="px-3 py-1 bg-yellow-500/20 text-yellow-400 rounded-full text-sm border border-yellow-500/30">
-                      {topic.difficulty}
-                    </span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-3">
+                    {topic.domain && (
+                      <span className="nk-chip">{topic.domain}</span>
+                    )}
+                    {topic.difficulty && (
+                      <span className="nk-chip">{topic.difficulty}</span>
+                    )}
                   </div>
-                  <h1 className="text-4xl font-bold text-white mb-3">
-                    {topic.title}
-                  </h1>
-                  <p className="text-gray-300 text-lg leading-relaxed">
+                  <h1 className="nk-h-xl mb-3">{topic.title}</h1>
+                  <p className="nk-body-strong font-normal nk-mute leading-relaxed">
                     {topic.description}
                   </p>
                 </div>
               </div>
 
               {isEnrolled && userProgress && (
-                <div className="mb-6">
+                <div className="mb-8 pt-6 border-t border-[var(--nk-hairline)]">
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-sm font-medium text-gray-400">
-                      Course Progress
-                    </span>
-                    <span className="text-sm font-bold text-purple-400">
-                      {userProgress.progressPercentage || 0}%
+                    <span className="nk-caption nk-mute">Course Progress</span>
+                    <span className="nk-body-strong font-mono tabular-nums">
+                      {progressPct}%
                     </span>
                   </div>
-                  <div className="h-3 bg-gray-700/50 rounded-full overflow-hidden">
+                  <div className="nk-track nk-track-lg">
                     <div
-                      className="h-full bg-gradient-to-r from-purple-500 to-pink-500 transition-all duration-500"
-                      style={{
-                        width: `${userProgress.progressPercentage || 0}%`,
-                      }}
-                    ></div>
+                      className={`nk-fill ${progressPct === 100 ? "nk-fill-success" : ""}`}
+                      style={{ width: `${progressPct}%` }}
+                    />
                   </div>
-                  <div className="flex items-center gap-6 mt-4 text-sm text-gray-400">
+                  <div className="flex flex-wrap items-center gap-6 mt-4 nk-caption-sm nk-mute">
                     <div className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-emerald-400" />
+                      <CheckCircle
+                        className="w-4 h-4"
+                        style={{ color: "var(--nk-success)" }}
+                        aria-hidden="true"
+                      />
                       <span>
                         {completedCount}/{modules.length} modules completed
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-blue-400" />
+                      <Clock className="w-4 h-4" aria-hidden="true" />
                       <span>
                         {Math.floor((userProgress.totalTimeSpent || 0) / 60)}h{" "}
                         {(userProgress.totalTimeSpent || 0) % 60}m invested
@@ -1156,27 +432,34 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-4">
-                <div className="bg-gray-700/30 rounded-xl p-4 text-center">
-                  <Clock className="w-6 h-6 text-orange-400 mx-auto mb-2" />
-                  <div className="text-2xl font-bold text-white mb-1">
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-[var(--nk-canvas)] border border-[var(--nk-hairline)] p-4 text-center">
+                  <Clock
+                    className="w-5 h-5 mx-auto mb-2 nk-mute"
+                    aria-hidden="true"
+                  />
+                  <div className="nk-h-lg font-mono tabular-nums mb-0.5">
                     {topic.estimatedHours}h
                   </div>
-                  <div className="text-xs text-gray-400">Total Duration</div>
+                  <div className="nk-caption-sm nk-mute">Total Duration</div>
                 </div>
-                <div className="bg-gray-700/30 rounded-xl p-4 text-center">
-                  <BookOpen className="w-6 h-6 text-purple-400 mx-auto mb-2" />
-                  <div className="text-2xl font-bold text-white mb-1">
+                <div className="bg-[var(--nk-canvas)] border border-[var(--nk-hairline)] p-4 text-center">
+                  <BookOpen
+                    className="w-5 h-5 mx-auto mb-2 nk-mute"
+                    aria-hidden="true"
+                  />
+                  <div className="nk-h-lg font-mono tabular-nums mb-0.5">
                     {modules.length}
                   </div>
-                  <div className="text-xs text-gray-400">Modules</div>
+                  <div className="nk-caption-sm nk-mute">Modules</div>
                 </div>
-                <div className="bg-gray-700/30 rounded-xl p-4 text-center">
-                  <TrendingUp className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
-                  <div className="text-2xl font-bold text-white mb-1">
-                    {topic.difficulty}
-                  </div>
-                  <div className="text-xs text-gray-400">Level</div>
+                <div className="bg-[var(--nk-canvas)] border border-[var(--nk-hairline)] p-4 text-center">
+                  <TrendingUp
+                    className="w-5 h-5 mx-auto mb-2 nk-mute"
+                    aria-hidden="true"
+                  />
+                  <div className="nk-h-lg mb-0.5">{topic.difficulty}</div>
+                  <div className="nk-caption-sm nk-mute">Level</div>
                 </div>
               </div>
 
@@ -1185,29 +468,30 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
                   <button
                     onClick={handleEnroll}
                     disabled={enrolling}
-                    className="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-4 rounded-xl font-bold text-lg hover:shadow-lg hover:shadow-purple-500/50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="nk-btn nk-btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {enrolling
-                      ? "🤖 Enrolling & Generating Content..."
-                      : "✨ Enroll Now & Start Learning"}
+                      ? "Enrolling & Generating Content..."
+                      : "Enroll Now & Start Learning"}
+                    <ChevronRight className="nk-arrow w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               )}
             </div>
 
             {modules.length > 0 && (
-              <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6">
-                <div className="flex items-center gap-3 mb-6">
-                  <BookOpen className="w-6 h-6 text-purple-400" />
-                  <h2 className="text-2xl font-bold text-white">
-                    Course Curriculum
-                  </h2>
-                  <span className="ml-auto text-sm text-gray-400">
+              <div className="nk-tile p-6 md:p-8 border border-[var(--nk-hairline)] nk-rise nk-d1">
+                <div className="flex items-center justify-between gap-3 mb-6">
+                  <div className="flex items-center gap-3">
+                    <BookOpen className="w-6 h-6" aria-hidden="true" />
+                    <h2 className="nk-h-xl">Course Curriculum</h2>
+                  </div>
+                  <span className="nk-caption nk-mute font-mono tabular-nums">
                     {modules.length} modules
                   </span>
                 </div>
 
-                <div className="space-y-3">
+                <div className="border-b border-[var(--nk-hairline)]">
                   {modules.map((module, index) => {
                     const isCompleted = userProgress?.completedModules?.some(
                       (cm) => cm.moduleId === module._id,
@@ -1218,78 +502,93 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
                     return (
                       <div
                         key={module._id}
-                        className={`bg-gray-700/30 rounded-xl border transition ${
+                        onClick={() => !isLocked && onModuleSelect(module._id)}
+                        role={!isLocked ? "button" : undefined}
+                        tabIndex={!isLocked ? 0 : undefined}
+                        onKeyDown={(e) => {
+                          if (
+                            !isLocked &&
+                            (e.key === "Enter" || e.key === " ")
+                          ) {
+                            e.preventDefault();
+                            onModuleSelect(module._id);
+                          }
+                        }}
+                        className={`nk-row justify-between ${
                           isLocked
-                            ? "border-gray-700/30 opacity-60"
-                            : isCurrent
-                              ? "border-purple-500/50 bg-purple-500/10"
-                              : isCompleted
-                                ? "border-emerald-500/30"
-                                : "border-gray-700/30 hover:border-gray-600/50"
+                            ? "opacity-55 cursor-not-allowed hover:bg-transparent hover:px-0"
+                            : ""
                         }`}
                       >
-                        <div className="p-4">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-4 flex-1">
-                              <div
-                                className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                                  isCompleted
-                                    ? "bg-emerald-500/20 text-emerald-400"
-                                    : isCurrent
-                                      ? "bg-purple-500/20 text-purple-400"
-                                      : isLocked
-                                        ? "bg-gray-700/30 text-gray-500"
-                                        : "bg-gray-700/50 text-gray-400"
-                                }`}
-                              >
-                                {isCompleted ? (
-                                  <CheckCircle className="w-6 h-6" />
-                                ) : isLocked ? (
-                                  <Lock className="w-5 h-5" />
-                                ) : (
-                                  getContentTypeIcon(module.contentType)
-                                )}
-                              </div>
+                        <div className="flex items-center gap-4 flex-1 min-w-0">
+                          <div
+                            className="nk-score w-12 h-12 text-base font-mono tabular-nums shrink-0"
+                            style={
+                              isCompleted
+                                ? {
+                                    border: "1px solid var(--nk-success)",
+                                    color: "var(--nk-success)",
+                                  }
+                                : isCurrent
+                                  ? {
+                                      background: "var(--nk-ink)",
+                                      color: "var(--nk-on-ink)",
+                                    }
+                                  : undefined
+                            }
+                          >
+                            {isCompleted ? (
+                              <CheckCircle className="w-5 h-5" aria-hidden="true" />
+                            ) : isLocked ? (
+                              <Lock className="w-4 h-4" aria-hidden="true" />
+                            ) : (
+                              getContentTypeIcon(module.contentType)
+                            )}
+                          </div>
 
-                              <div className="flex-1">
-                                <h3 className="text-white font-semibold mb-1">
-                                  {module.title}
-                                </h3>
-                                <p className="text-sm text-gray-400">
-                                  {module.description}
-                                </p>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-4">
-                              <div className="text-right">
-                                <div className="text-sm text-gray-400 flex items-center gap-1">
-                                  <Clock className="w-4 h-4" />
-                                  {module.estimatedMinutes} min
-                                </div>
-                              </div>
-
-                              {!isLocked && (
-                                <button
-                                  onClick={() => onModuleSelect(module._id)}
-                                  className={`px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2 ${
-                                    isCompleted
-                                      ? "bg-gray-700/50 text-gray-300 hover:bg-gray-700"
-                                      : isCurrent
-                                        ? "bg-gradient-to-r from-purple-500 to-pink-500 text-white hover:shadow-lg"
-                                        : "bg-gray-700/50 text-gray-300 hover:bg-gray-700"
-                                  }`}
-                                >
-                                  {isCompleted
-                                    ? "Review"
-                                    : isCurrent
-                                      ? "Continue"
-                                      : "Start"}
-                                  <ChevronRight className="w-4 h-4" />
-                                </button>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 mb-0.5">
+                              <span className="nk-caption-sm nk-mute font-mono tabular-nums">
+                                {String(index + 1).padStart(2, "0")}
+                              </span>
+                              <h3 className="nk-body-strong truncate">
+                                {module.title}
+                              </h3>
+                              {isCurrent && (
+                                <span className="nk-chip">Up next</span>
                               )}
                             </div>
+                            <p className="nk-caption nk-mute font-normal line-clamp-1">
+                              {module.description}
+                            </p>
                           </div>
+                        </div>
+
+                        <div className="flex items-center gap-4 shrink-0">
+                          <div className="nk-caption-sm nk-mute font-mono tabular-nums flex items-center gap-1">
+                            <Clock className="w-4 h-4" aria-hidden="true" />
+                            {module.estimatedMinutes} min
+                          </div>
+
+                          {!isLocked && (
+                            <span
+                              className={`nk-btn nk-btn-sm ${
+                                isCurrent
+                                  ? "nk-btn-primary"
+                                  : "nk-btn-secondary border border-[var(--nk-hairline)]"
+                              }`}
+                            >
+                              {isCompleted
+                                ? "Review"
+                                : isCurrent
+                                  ? "Continue"
+                                  : "Start"}
+                              <ChevronRight
+                                className="nk-arrow w-4 h-4"
+                                aria-hidden="true"
+                              />
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -1299,21 +598,22 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
             )}
           </div>
 
-          <div className="space-y-6">
+          {/* Right Sidebar */}
+          <aside className="space-y-4">
             {topic.prerequisites && topic.prerequisites.length > 0 && (
-              <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6">
-                <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                  <Lightbulb className="w-5 h-5 text-yellow-400" />
+              <div className="nk-tile p-6 border border-[var(--nk-hairline)] nk-rise">
+                <h3 className="nk-h-lg mb-4 flex items-center gap-2">
+                  <Lightbulb className="w-5 h-5" aria-hidden="true" />
                   Prerequisites
                 </h3>
-                <ul className="space-y-2">
+                <ul className="space-y-2.5">
                   {topic.prerequisites.map((prereq, idx) => (
                     <li
                       key={idx}
-                      className="flex items-center gap-2 text-sm text-gray-300"
+                      className="flex items-start gap-2.5 nk-caption font-normal"
                     >
-                      <div className="w-1.5 h-1.5 bg-purple-400 rounded-full"></div>
-                      {prereq}
+                      <span className="nk-mute select-none">—</span>
+                      <span>{prereq}</span>
                     </li>
                   ))}
                 </ul>
@@ -1321,16 +621,11 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
             )}
 
             {topic.tags && topic.tags.length > 0 && (
-              <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6">
-                <h3 className="text-lg font-bold text-white mb-4">
-                  Topics Covered
-                </h3>
+              <div className="nk-tile p-6 border border-[var(--nk-hairline)] nk-rise nk-d1">
+                <h3 className="nk-h-lg mb-4">Topics Covered</h3>
                 <div className="flex flex-wrap gap-2">
                   {topic.tags.map((tag, idx) => (
-                    <span
-                      key={idx}
-                      className="px-3 py-1 bg-gray-700/50 text-gray-300 rounded-lg text-sm border border-gray-600/30"
-                    >
+                    <span key={idx} className="nk-chip">
                       #{tag}
                     </span>
                   ))}
@@ -1338,29 +633,30 @@ export function TopicDetailPage({ topicId, onBack, onModuleSelect }) {
               </div>
             )}
 
-            <div className="bg-gray-800/50 backdrop-blur-xl rounded-2xl border border-gray-700/50 p-6 space-y-3">
-              <button className="w-full bg-gray-700/50 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2">
-                <Bookmark className="w-5 h-5" />
+            <div className="nk-tile nk-tile-ink bg-[#111111] text-white p-6 space-y-2.5 nk-rise nk-d2">
+              <h3 className="nk-h-lg text-white mb-2">Course Actions</h3>
+              <button className="nk-btn nk-btn-secondary nk-btn-sm w-full justify-center bg-white/10 text-white hover:bg-white/20">
+                <Bookmark className="w-4 h-4" aria-hidden="true" />
                 Save for Later
               </button>
               <button
                 onClick={() => handleShareModule(module, module.topicId._id)}
-                className="w-full bg-gray-700/50 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2"
+                className="nk-btn nk-btn-secondary nk-btn-sm w-full justify-center bg-white/10 text-white hover:bg-white/20"
               >
-                <Share2 className="w-5 h-5" />
+                <Share2 className="w-4 h-4" aria-hidden="true" />
                 Share Course
               </button>
               <button
                 onClick={() => handleDownloadModule(module, content)}
-                className="w-full bg-gray-700/50 hover:bg-gray-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2"
+                className="nk-btn nk-btn-onimage nk-btn-sm w-full justify-center"
               >
-                <Download className="w-5 h-5" />
+                <Download className="w-4 h-4" aria-hidden="true" />
                 Download Resources
               </button>
             </div>
-          </div>
+          </aside>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
