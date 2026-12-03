@@ -12,11 +12,11 @@ Supported content block types:
 - `code`: use a `code` string.
 - `divider`: no additional fields.
 
-To seed, make sure `MONGODB_URL` is set in `Backend/.env`, then run these PowerShell commands from the `Backend` directory:
+To seed, make sure `MONGODB_URL` or `MONGODB_URI` is set in `Backend/.env`, then run these PowerShell commands from the `Backend` directory:
 
 ```powershell
 $env:BLOG_SEED_AUTHOR_EMAIL = "email-for-an-existing-user"
 npm run seed:blogs
 ```
 
-Alternatively, set `BLOG_SEED_AUTHOR_ID` to an existing MongoDB user ID. The importer upserts by slug and does not delete other blogs. Only published articles are returned by the public blog API. After editing the JSON, run the frontend production build to refresh the static SEO pages and sitemap.
+Alternatively, set `BLOG_SEED_AUTHOR_ID` to an existing MongoDB user ID. The importer inserts blogs by slug and leaves existing blogs with the same slug unchanged; it does not delete other blogs. Only published articles are returned by the public blog API. After editing the JSON, run the frontend production build to refresh the static SEO pages and sitemap.

@@ -181,15 +181,19 @@ questions with AI.
 
 Add questions to `Backend/data/interviewQuestions.json`, then run
 `npm run seed:interview-questions` from the `Backend` directory. The importer
-upserts the questions into MongoDB and makes them active immediately.
+adds questions to MongoDB and makes newly inserted questions active immediately.
+Existing questions with the same domain, subdomain, type, difficulty, and text
+are preserved unchanged; seeding does not delete questions.
 
 Each entry must include `domain`, `subDomain`, `questionType`, `difficulty`,
 and `question`. Optional fields are `sampleAnswer`, `hints`, `tags`, and
 `expectedDuration` (minutes). For a 30-minute interview, aim for 10 questions
 per domain/subdomain, interview type, and difficulty; easy interviews can use
 up to 12 and hard interviews about 8. The interview uses up to 12 matching
-questions, or fewer if fewer are available. An interview won't start if there
-are no matching active questions.
+questions, or fewer if fewer are available. Setup domain aliases such as
+`backend` are matched to their canonical question-bank domains (such as
+`Backend Development`). An interview won't start if there are no matching
+active questions.
 
 Example entry:
 ```json

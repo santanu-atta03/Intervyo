@@ -1,6 +1,26 @@
 import RealQuestion from "../models/RealQuestion.model.js";
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const DOMAIN_ALIASES = {
+  frontend: "Frontend Development",
+  backend: "Backend Development",
+  fullstack: "Full Stack",
+  mobile: "Mobile Development",
+  devops: "DevOps & Cloud",
+  data: "Data Science & AI",
+};
+
+const domainPatternFor = (domain) => {
+  const normalizedDomain = domain.trim();
+  const canonicalDomain =
+    DOMAIN_ALIASES[normalizedDomain.toLowerCase()] || normalizedDomain;
+  const values = [...new Set([normalizedDomain, canonicalDomain])];
+
+  return new RegExp(
+    `^(?:${values.map(escapeRegex).join("|")})$`,
+    "i",
+  );
+};
 
 export const getInterviewQuestionCount = (duration, difficulty) => {
   const averageMinutesPerQuestion =
@@ -16,10 +36,7 @@ export const getInterviewQuestionCount = (duration, difficulty) => {
 };
 
 export const getInterviewQuestions = async (config, interviewType) => {
-  const domainPattern = new RegExp(
-    `^${escapeRegex(config.domain.trim())}$`,
-    "i",
-  );
+  const domainPattern = domainPatternFor(config.domain);
   const subDomainPattern = new RegExp(
     `^${escapeRegex(config.subDomain.trim())}$`,
     "i",

@@ -77,9 +77,9 @@ function validateBlog(blog, index) {
 }
 
 async function seedBlogs() {
-  const mongoURI = process.env.MONGODB_URL;
+  const mongoURI = process.env.MONGODB_URL || process.env.MONGODB_URI;
   if (!mongoURI) {
-    throw new Error("Set MONGODB_URL in Backend/.env before seeding.");
+    throw new Error("Set MONGODB_URL or MONGODB_URI in Backend/.env before seeding.");
   }
 
   const authorId = process.env.BLOG_SEED_AUTHOR_ID;
@@ -136,7 +136,8 @@ async function seedBlogs() {
       await Blog.updateOne(
         { slug: slugs[index] },
         {
-          $set: {
+          $setOnInsert: {
+            slug: slugs[index],
             title: blog.title.trim(),
             content: blog.content,
             excerpt: blog.excerpt.trim(),
@@ -149,13 +150,14 @@ async function seedBlogs() {
             readTime: Math.max(1, Math.ceil(contentText.split(/\s+/).length / 200)),
             publishedAt,
           },
-          $setOnInsert: { slug: slugs[index] },
         },
         { upsert: true, runValidators: true, setDefaultsOnInsert: true },
       );
     }
 
-    console.log(`Seeded ${blogs.length} blog(s) from ${seedPath}.`);
+    console.log(
+      `Added or preserved ${blogs.length} blog(s) from ${seedPath}; existing slugs were not overwritten.`,
+    );
   } finally {
     await mongoose.disconnect();
   }

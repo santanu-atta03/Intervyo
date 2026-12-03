@@ -61,8 +61,9 @@ function validateQuestion(question, index) {
 
 async function seedInterviewQuestions() {
   try {
-    if (!process.env.MONGODB_URL) {
-      throw new Error("MONGODB_URL is not set in Backend/.env");
+    const mongoUrl = process.env.MONGODB_URL || process.env.MONGODB_URI;
+    if (!mongoUrl) {
+      throw new Error("Set MONGODB_URL or MONGODB_URI in Backend/.env.");
     }
 
     const questions = JSON.parse(await fs.readFile(questionsPath, "utf8"));
@@ -71,7 +72,7 @@ async function seedInterviewQuestions() {
     }
     questions.forEach(validateQuestion);
 
-    await mongoose.connect(process.env.MONGODB_URL);
+    await mongoose.connect(mongoUrl);
     if (questions.length === 0) {
       console.log("No questions to import. Add entries to Backend/data/interviewQuestions.json.");
       return;
@@ -95,7 +96,7 @@ async function seedInterviewQuestions() {
             question: questionText,
           },
           update: {
-            $set: {
+            $setOnInsert: {
               domain,
               subDomain,
               questionType: question.questionType,
@@ -109,8 +110,6 @@ async function seedInterviewQuestions() {
               verified: true,
               status: "active",
               role: subDomain,
-            },
-            $setOnInsert: {
               company: "General",
               interviewDate: new Date(),
             },
@@ -122,7 +121,7 @@ async function seedInterviewQuestions() {
 
     const result = await RealQuestion.bulkWrite(operations);
     console.log(
-      `Imported ${result.upsertedCount} new questions and updated ${result.modifiedCount} existing questions.`,
+      `Added ${result.upsertedCount} new questions; preserved ${questions.length - result.upsertedCount} existing matching questions.`,
     );
   } catch (error) {
     console.error("Failed to import interview questions:", error);
