@@ -42,20 +42,20 @@ async function loadAuthenticatedUser(req, res, next) {
   }
 }
 
-function requireVerifiedAge(user, res) {
+function requireAgeConfirmation(user, res) {
   const minimumAge = getMinimumUserAge();
-  const age = calculateAge(user.dateOfBirth);
 
-  if (!user.ageVerifiedAt || age === null) {
+  if (!user.ageConfirmedAt && !user.ageVerifiedAt) {
     res.status(403).json({
       success: false,
-      code: "AGE_VERIFICATION_REQUIRED",
-      message: "Please verify your age before continuing.",
+      code: "AGE_CONFIRMATION_REQUIRED",
+      message: "Please confirm your age before continuing.",
     });
     return false;
   }
 
-  if (age < minimumAge) {
+  const age = user.dateOfBirth ? calculateAge(user.dateOfBirth) : null;
+  if (user.dateOfBirth && (age === null || age < minimumAge)) {
     res.status(403).json({
       success: false,
       code: "MINIMUM_AGE_NOT_MET",
@@ -81,7 +81,7 @@ export const authenticate = async (req, res, next) => {
   if (!user) return;
 
   try {
-    if (!requireVerifiedAge(user, res)) return;
+    if (!requireAgeConfirmation(user, res)) return;
   } catch (error) {
     next(error);
     return;
@@ -96,7 +96,7 @@ export const protect = async (req, res, next) => {
   if (!user) return;
 
   try {
-    if (!requireVerifiedAge(user, res)) return;
+    if (!requireAgeConfirmation(user, res)) return;
   } catch (error) {
     next(error);
     return;

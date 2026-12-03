@@ -3,6 +3,7 @@ import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { setAuthUser, setToken } from "../slices/authSlice";
 import { setUser } from "../slices/profileSlice";
+import { notify } from "../utils/sileoNotifications";
 import { IntervyoLoader } from "../components/Loader/Loader";
 
 const API_URL_LOGIN = import.meta.env.VITE_BASE_URL || "http://localhost:5000";
@@ -30,15 +31,15 @@ export default function AuthCallback() {
     })
       .then(async (res) => {
         const data = await res.json();
-        if (
-          res.status === 403 &&
-          ["AGE_VERIFICATION_REQUIRED", "MINIMUM_AGE_NOT_MET"].includes(
-            data.code,
-          )
-        ) {
+        if (res.status === 403 && data.code === "MINIMUM_AGE_NOT_MET") {
+          notify.error(data.message || "You do not meet the minimum age requirement.");
+          navigate("/login", { replace: true });
+          return null;
+        }
+        if (res.status === 403 && data.code === "AGE_CONFIRMATION_REQUIRED") {
           dispatch(setToken(token));
           localStorage.setItem("user", JSON.stringify({}));
-          navigate("/age-verification", { replace: true });
+          navigate("/register?confirmAge=1", { replace: true });
           return null;
         }
         if (!res.ok) {
@@ -56,7 +57,11 @@ export default function AuthCallback() {
         dispatch(setAuthUser(data.user));
         dispatch(setUser(data.user));
         localStorage.setItem("user", JSON.stringify(data.user));
-        navigate(data.user.ageVerifiedAt ? "/dashboard" : "/age-verification");
+        navigate(
+          data.user.ageConfirmedAt || data.user.ageVerifiedAt
+            ? "/dashboard"
+            : "/register?confirmAge=1",
+        );
       })
       .catch(() => {
         navigate("/login?error=auth_failed");

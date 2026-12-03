@@ -14,7 +14,6 @@ import { IntervyoLoader } from "./components/Loader/Loader";
 const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
-const AgeVerification = lazy(() => import("./pages/AgeVerification"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const PrivacyPolicy = lazy(() => import("./pages/Privacy"));
@@ -48,10 +47,10 @@ function App() {
   const location = useLocation();
   const { token } = useSelector((state) => state.auth);
 
-  const hideFooterRoutes = ["/", "/login", "/register", "/age-verification"];
+  const hideFooterRoutes = ["/", "/login", "/register"];
   const hideFooter = hideFooterRoutes.includes(location.pathname);
 
-  const hideNavbarRoutes = ["/", "/login", "/register", "/age-verification","/privacy", "/dashboard", "/settings", "/pricing", "/career", "/terms", "/refund-policy", "/cookie-policy", "/docs", "/interview-setup", "/auth/callback", "/blog", "/history", "/analytics", "/resources"];
+  const hideNavbarRoutes = ["/", "/login", "/register","/privacy", "/dashboard", "/settings", "/pricing", "/career", "/terms", "/refund-policy", "/cookie-policy", "/docs", "/interview-setup", "/auth/callback", "/blog", "/history", "/analytics", "/resources"];
   const hideNavbar =
     hideNavbarRoutes.includes(location.pathname) ||
     location.pathname.startsWith("/interview-room") ||
@@ -76,14 +75,6 @@ function App() {
           />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route
-            path="/age-verification"
-            element={
-              <ProtectedRoute requireAge={false}>
-                <AgeVerification />
-              </ProtectedRoute>
-            }
-          />
           <Route path="/verify-email" element={<Navigate to="/register" replace />} />
           <Route path="/domain-selection" element={<Navigate to="/register" replace />} />
           <Route path="/auth/callback" element={<AuthCallback />} />

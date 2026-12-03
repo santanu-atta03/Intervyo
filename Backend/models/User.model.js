@@ -33,6 +33,10 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  ageConfirmedAt: {
+    type: Date,
+    default: null,
+  },
   profilePicture: {
     type: String,
     default: null,

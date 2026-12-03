@@ -8,7 +8,7 @@ import {
   getCurrentUser,
   logout,
   getAgePolicy,
-  verifyAccountAge,
+  confirmAccountAge,
 } from "../controllers/Auth.controller.js";
 import passport from "passport";
 import {
@@ -27,7 +27,7 @@ router.post("/register", register);
 router.post("/login", login);
 router.get("/me", protect, getCurrentUser);
 router.get("/age-policy", getAgePolicy);
-router.post("/age-verification", authenticateIdentity, verifyAccountAge);
+router.post("/age-confirmation", authenticateIdentity, confirmAccountAge);
 router.post("/logout", logout);
 
 router.get(

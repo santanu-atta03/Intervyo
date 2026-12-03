@@ -10,7 +10,7 @@ export const authEndpoints = {
   LOGOUT_API: `${BASE_URL}/auth/logout`,
   GET_CURRENT_USER_API: `${BASE_URL}/auth/me`,
   AGE_POLICY_API: `${BASE_URL}/auth/age-policy`,
-  AGE_VERIFICATION_API: `${BASE_URL}/auth/age-verification`,
+  AGE_CONFIRMATION_API: `${BASE_URL}/auth/age-confirmation`,
   HEALTH_CHECK_API: `${BASE_URL}/health`,
 };
 

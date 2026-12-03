@@ -13,6 +13,7 @@ import {
   getMinimumUserAge,
   parseDateOfBirth,
 } from "../utils/ageVerification.js";
+import { sendWelcomeEmail } from "../utils/sendWelcomeEmail.js";
 dotenv.config();
 
 const sendVerificationEmail = (email, otp) =>
@@ -189,29 +190,17 @@ export const getAgePolicy = (_req, res) => {
     console.error("Age policy configuration error:", error);
     return res.status(503).json({
       success: false,
-      message: "Age verification is temporarily unavailable.",
+      message: "Age confirmation is temporarily unavailable.",
     });
   }
 };
 
-export const verifyAccountAge = async (req, res) => {
+export const confirmAccountAge = async (req, res) => {
   try {
-    const dateOfBirth = parseDateOfBirth(req.body?.dateOfBirth);
-    const minimumAge = getMinimumUserAge();
-    const age = dateOfBirth ? calculateAge(dateOfBirth) : null;
-
-    if (age === null) {
+    if (req.body?.ageConfirmed !== true) {
       return res.status(400).json({
         success: false,
-        message: "Enter a valid date of birth.",
-      });
-    }
-
-    if (age < minimumAge) {
-      return res.status(403).json({
-        success: false,
-        code: "MINIMUM_AGE_NOT_MET",
-        message: `You must be at least ${minimumAge} years old to use Intervyo.`,
+        message: "Confirm that you meet the minimum age requirement.",
       });
     }
 
@@ -223,20 +212,51 @@ export const verifyAccountAge = async (req, res) => {
       });
     }
 
-    user.dateOfBirth = dateOfBirth;
-    user.ageVerifiedAt = new Date();
+    const rawDateOfBirth = req.body?.dateOfBirth;
+    let confirmedDateOfBirth = user.dateOfBirth;
+    if (rawDateOfBirth !== undefined && rawDateOfBirth !== null) {
+      confirmedDateOfBirth = parseDateOfBirth(rawDateOfBirth);
+      const age = confirmedDateOfBirth
+        ? calculateAge(confirmedDateOfBirth)
+        : null;
+      if (age === null) {
+        return res.status(400).json({
+          success: false,
+          message: "Enter a valid date of birth.",
+        });
+      }
+      if (age < getMinimumUserAge()) {
+        return res.status(403).json({
+          success: false,
+          code: "MINIMUM_AGE_NOT_MET",
+          message: `You must be at least ${getMinimumUserAge()} years old to use Intervyo.`,
+        });
+      }
+      user.dateOfBirth = confirmedDateOfBirth;
+    } else if (confirmedDateOfBirth) {
+      const age = calculateAge(confirmedDateOfBirth);
+      if (age === null || age < getMinimumUserAge()) {
+        return res.status(403).json({
+          success: false,
+          code: "MINIMUM_AGE_NOT_MET",
+          message: `You must be at least ${getMinimumUserAge()} years old to use Intervyo.`,
+        });
+      }
+    }
+
+    user.ageConfirmedAt = new Date();
     await user.save();
 
     return res.json({
       success: true,
-      message: "Age verified successfully.",
-      ageVerifiedAt: user.ageVerifiedAt,
+      message: "Age confirmation saved.",
+      ageConfirmedAt: user.ageConfirmedAt,
     });
   } catch (error) {
-    console.error("Age verification error:", error);
+    console.error("Age confirmation error:", error);
     return res.status(500).json({
       success: false,
-      message: "Could not verify your age. Please try again.",
+      message: "Could not save your age confirmation. Please try again.",
     });
   }
 };
@@ -345,11 +365,14 @@ export const register = async (req, res) => {
       profile: profileData,
       discoverySource,
       dateOfBirth: rawDateOfBirth,
+      ageConfirmed,
     } = req.body;
     const email = normalizeEmail(req.body.email);
-    const dateOfBirth = parseDateOfBirth(rawDateOfBirth);
+    const dateOfBirth =
+      rawDateOfBirth === undefined || rawDateOfBirth === null
+        ? null
+        : parseDateOfBirth(rawDateOfBirth);
     const minimumAge = getMinimumUserAge();
-    const age = dateOfBirth ? calculateAge(dateOfBirth) : null;
 
     if (!name || !email || !password || !otp) {
       return res.status(400).json({
@@ -358,14 +381,22 @@ export const register = async (req, res) => {
       });
     }
 
-    if (age === null) {
+    if (ageConfirmed !== true) {
+      return res.status(400).json({
+        success: false,
+        message: "Confirm that you meet the minimum age requirement.",
+      });
+    }
+
+    if (rawDateOfBirth && !dateOfBirth) {
       return res.status(400).json({
         success: false,
         message: "A valid date of birth is required.",
       });
     }
 
-    if (age < minimumAge) {
+    const age = dateOfBirth ? calculateAge(dateOfBirth) : null;
+    if (age !== null && age < minimumAge) {
       return res.status(403).json({
         success: false,
         code: "MINIMUM_AGE_NOT_MET",
@@ -424,7 +455,7 @@ export const register = async (req, res) => {
       authProvider: "local",
       isVerified: true,
       dateOfBirth,
-      ageVerifiedAt: new Date(),
+      ageConfirmedAt: new Date(),
       profilePicture: finalProfilePicture,
       discoverySource: discoverySource?.trim() || undefined,
     });
@@ -451,6 +482,14 @@ export const register = async (req, res) => {
     // Step 3: Save user with profile reference
     user.profile = profile._id;
     await user.save(); 
+
+    try {
+      await sendWelcomeEmail({ email: user.email, name: user.name });
+      user.welcomeEmailSent = true;
+      await user.save();
+    } catch (emailError) {
+      console.error("Welcome email delivery failed after signup:", emailError);
+    }
 
     // Generate token
     const token = user.generateAuthToken();

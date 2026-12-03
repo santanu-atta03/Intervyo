@@ -1,5 +1,19 @@
+const escapeHtml = (value) =>
+  String(value).replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+
 export function getWelcomeEmailTemplate({ name, appUrl }) {
   const firstName = name?.trim() || 'there';
+  const htmlName = escapeHtml(firstName);
+  const htmlAppUrl = escapeHtml(appUrl || "https://intervyo.com");
 
   return {
     subject: 'Welcome to Intervyo (no, "tell me about yourself" isn’t optional)',
@@ -30,7 +44,7 @@ Founder, Intervyo`,
           </span>
         </div>
 
-        <p style="font-size: 16px; margin-bottom: 16px;">Hi ${firstName},</p>
+        <p style="font-size: 16px; margin-bottom: 16px;">Hi ${htmlName},</p>
 
         <p style="font-size: 16px; margin-bottom: 16px;">
           Welcome to <strong>Intervyo</strong>! You just unlocked a judgment-free zone to practice interviews—a place where saying <em>"um"</em> fourteen times in thirty seconds won't cost you an offer letter.
@@ -56,7 +70,7 @@ Founder, Intervyo`,
         </div>
 
         <div style="margin-bottom: 28px;">
-          <a href="${appUrl}" style="display: inline-block; background-color: #111111; color: #ffffff; text-decoration: none; padding: 13px 24px; border-radius: 6px; font-weight: 500; font-size: 15px;">
+          <a href="${htmlAppUrl}" style="display: inline-block; background-color: #111111; color: #ffffff; text-decoration: none; padding: 13px 24px; border-radius: 6px; font-weight: 500; font-size: 15px;">
             Start a Mock Interview →
           </a>
         </div>

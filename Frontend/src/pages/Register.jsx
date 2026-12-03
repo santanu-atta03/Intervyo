@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import CodeSlots from "@/components/CodeSlots";
 import {
@@ -18,7 +18,8 @@ import {
   Users,
 } from "lucide-react";
 
-import { setSignupData } from "../slices/authSlice";
+import { setAuthUser, setSignupData } from "../slices/authSlice";
+import { setUser } from "../slices/profileSlice";
 import BrandLogo from "../components/shared/BrandLogo";
 import {
   resendOtp,
@@ -27,7 +28,8 @@ import {
   verifyOtp,
   warmUpAuthService,
 } from "../services/operations/authAPI";
-import { BASE_URL } from "../services/apis";
+import { authEndpoints, BASE_URL } from "../services/apis";
+import { apiConnector } from "../services/apiConnector";
 
 const HERO_IMAGE = {
   register_img: "https://res.cloudinary.com/do6qh4gup/image/upload/v1794378800/upscalemedia-transformed_1_fejyc8.png",
@@ -117,8 +119,11 @@ const fadeUp = {
 
 function Register() {
   const dispatch = useDispatch();
+  const location = useLocation();
   const navigate = useNavigate();
   const { loading, signupData } = useSelector((state) => state.auth);
+  const confirmAgeMode =
+    new URLSearchParams(location.search).get("confirmAge") === "1";
 
   const [step, setStep] = useState(1);
   const [otpStatus, setOtpStatus] = useState("idle");
@@ -129,8 +134,9 @@ function Register() {
   const [platform, setPlatform] = useState("");
   const [experience, setExperience] = useState("");
   const [discoverySource, setDiscoverySource] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [minimumAge, setMinimumAge] = useState(18);
+  const [confirmingAge, setConfirmingAge] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -284,6 +290,60 @@ const handleVerifyOtp = useCallback(async () => {
     }
   };
 
+  const handleConfirmAge = async () => {
+    if (!ageConfirmed || confirmingAge) {
+      if (!ageConfirmed) {
+        setError(`Please confirm that you are at least ${minimumAge} years old.`);
+      }
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
+    setConfirmingAge(true);
+    setError("");
+    try {
+      const { data } = await apiConnector(
+        "POST",
+        authEndpoints.AGE_CONFIRMATION_API,
+        { ageConfirmed: true },
+        { Authorization: `Bearer ${token}` },
+      );
+      if (!data.success) {
+        throw new Error(data.message || "Age confirmation failed.");
+      }
+
+      const profileResponse = await apiConnector(
+        "GET",
+        authEndpoints.GET_CURRENT_USER_API,
+        null,
+        { Authorization: `Bearer ${token}` },
+      );
+      const user = profileResponse.data?.user;
+      if (!profileResponse.data?.success || !user) {
+        throw new Error("Could not load your account after confirmation.");
+      }
+
+      dispatch(setAuthUser(user));
+      dispatch(setUser(user));
+      localStorage.setItem("user", JSON.stringify(user));
+      navigate("/dashboard", { replace: true });
+    } catch (confirmationError) {
+      console.error("Age confirmation failed:", confirmationError);
+      setError(
+        confirmationError.response?.data?.message ||
+          confirmationError.message ||
+          "Could not confirm your age. Please try again.",
+      );
+    } finally {
+      setConfirmingAge(false);
+    }
+  };
+
   const handleContinue = async (skipPlatform = false) => {
     if (step === 1) {
       if (validateEmail()) {
@@ -337,8 +397,8 @@ const handleVerifyOtp = useCallback(async () => {
     }
 
     if (step === 5) {
-      if (!dateOfBirth) {
-        setError("Please enter your date of birth");
+      if (!ageConfirmed) {
+        setError(`You must confirm that you are at least ${minimumAge} years old.`);
         return;
       }
 
@@ -367,7 +427,7 @@ const handleVerifyOtp = useCallback(async () => {
           profile,
           navigate,
           discoverySource,
-          dateOfBirth,
+          ageConfirmed,
         ),
       );
     }
@@ -516,7 +576,7 @@ const handleVerifyOtp = useCallback(async () => {
             <span className="absolute bottom-[10px] left-[11px] h-[7px] w-[7px] rounded-full bg-[#3b3b3b]" />
             <span className="absolute bottom-[10px] right-[11px] h-[7px] w-[7px] rounded-full bg-[#3b3b3b]" />
 
-            {(step > 1 && step < 4 || step === 5) && (
+            {!confirmAgeMode && (step > 1 && step < 4 || step === 5) && (
               <button
                 type="button"
                 onClick={handleBack}
@@ -528,7 +588,55 @@ const handleVerifyOtp = useCallback(async () => {
             )}
 
             <AnimatePresence mode="wait">
-              {step === 1 && (
+              {confirmAgeMode && (
+                <motion.div
+                  key="age-confirmation"
+                  variants={fadeUp}
+                  initial="hidden"
+                  animate="visible"
+                  exit={{ opacity: 0, y: -10 }}
+                >
+                  <h1 className="font-heading text-[27px] font-bold leading-none text-white">
+                    Confirm your age
+                  </h1>
+                  <p className="mt-3 text-[12px] leading-relaxed text-[#aaa]">
+                    You must be at least {minimumAge} years old to use Intervyo.
+                  </p>
+                  <label
+                    htmlFor="account-age-confirmation"
+                    className="mt-5 flex cursor-pointer items-start gap-3 text-[12px] leading-relaxed text-[#ddd]"
+                  >
+                    <input
+                      id="account-age-confirmation"
+                      type="checkbox"
+                      checked={ageConfirmed}
+                      onChange={(event) => {
+                        setAgeConfirmed(event.target.checked);
+                        setError("");
+                      }}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#D1F48C]"
+                    />
+                    <span>
+                      I confirm that I am at least {minimumAge} years old.
+                    </span>
+                  </label>
+                  {error && (
+                    <p className="mt-3 text-[11px] text-red-300" role="alert">
+                      {error}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleConfirmAge}
+                    disabled={confirmingAge}
+                    className="mt-6 flex h-[39px] w-full items-center justify-center rounded-full bg-[#e6e6e6] text-[13px] font-medium text-[#111] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {confirmingAge ? "Saving confirmation..." : "Confirm and continue"}
+                  </button>
+                </motion.div>
+              )}
+
+              {!confirmAgeMode && step === 1 && (
                 <motion.div
                   key="email"
                   variants={fadeUp}
@@ -604,7 +712,7 @@ const handleVerifyOtp = useCallback(async () => {
                 </motion.div>
               )}
 
-              {step === 2 && (
+              {!confirmAgeMode && step === 2 && (
                 <motion.div
                   key="password"
                   variants={fadeUp}
@@ -752,7 +860,7 @@ const handleVerifyOtp = useCallback(async () => {
                 </motion.div>
               )}
 
-              {step === 3 && (
+              {!confirmAgeMode && step === 3 && (
                 <motion.div
                   key="platform"
                   variants={fadeUp}
@@ -829,7 +937,7 @@ const handleVerifyOtp = useCallback(async () => {
                 </motion.div>
               )}
 
-              {step === 5 && (
+              {!confirmAgeMode && step === 5 && (
                 <motion.div
                   key="discovery-source"
                   variants={fadeUp}
@@ -902,33 +1010,30 @@ const handleVerifyOtp = useCallback(async () => {
                     </select>
                   </div>
 
-                  <div className="mt-5">
-                    <label
-                      htmlFor="signup-date-of-birth"
-                      className="mb-2 block text-[12px] font-semibold text-white"
-                    >
-                      Date of birth
-                    </label>
+                  <label
+                    htmlFor="signup-age-confirmation"
+                    className="mt-4 flex cursor-pointer items-start gap-3 text-[11px] leading-relaxed text-[#aaa]"
+                  >
                     <input
-                      id="signup-date-of-birth"
-                      type="date"
-                      value={dateOfBirth}
-                      max={new Date().toISOString().slice(0, 10)}
+                      id="signup-age-confirmation"
+                      type="checkbox"
+                      checked={ageConfirmed}
                       onChange={(event) => {
-                        setDateOfBirth(event.target.value);
+                        setAgeConfirmed(event.target.checked);
                         setError("");
                       }}
-                      className="h-[39px] w-full rounded-[5px] border border-[#414141] bg-[#292929] px-3 text-[12px] text-white outline-none transition focus:border-[#72b2ff] focus:ring-1 focus:ring-[#72b2ff]/30"
-                      required
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#D1F48C]"
                     />
-                    <p className="mt-2 text-left text-[11px] leading-relaxed text-[#aaa]">
-                      You must be at least {minimumAge} years old to create an
-                      account. We use your date of birth to verify eligibility.
-                    </p>
-                  </div>
+                    <span>
+                      I confirm that I am at least {minimumAge} years old and
+                      meet Intervyo&apos;s minimum age requirement.
+                    </span>
+                  </label>
 
                   {error && (
-                    <p className="mt-3 text-[11px] text-red-300">{error}</p>
+                    <p className="mt-3 text-[11px] text-red-300" role="alert">
+                      {error}
+                    </p>
                   )}
 
                   <button
@@ -942,7 +1047,7 @@ const handleVerifyOtp = useCallback(async () => {
                 </motion.div>
               )}
 
-              {step === 4 && (
+              {!confirmAgeMode && step === 4 && (
                 <motion.div
                   key="verification"
                   variants={fadeUp}

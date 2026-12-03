@@ -1449,11 +1449,16 @@ export default (io) => {
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findById(decoded.id)
-        .select("+dateOfBirth ageVerifiedAt")
+        .select("+dateOfBirth ageVerifiedAt ageConfirmedAt")
         .lean();
       const age = user ? calculateAge(user.dateOfBirth) : null;
-      if (!user || !user.ageVerifiedAt || age < getMinimumUserAge()) {
-        return next(new Error("Age verification is required"));
+      if (
+        !user ||
+        (!user.ageConfirmedAt && !user.ageVerifiedAt) ||
+        (user.dateOfBirth &&
+          (age === null || age < getMinimumUserAge()))
+      ) {
+        return next(new Error("Age confirmation is required"));
       }
 
       socket.data.userId = user._id.toString();

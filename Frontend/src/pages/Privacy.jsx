@@ -18,7 +18,7 @@ const sections = [
         <ul>
           <li>
             <strong>Personal Information:</strong> Name, email address, profile
-            details, date of birth for age eligibility, and authentication
+            details, age-eligibility confirmation, and authentication
             credentials.
           </li>
           <li>
@@ -154,8 +154,8 @@ const sections = [
     content: (
       <p>
         Intervyo is intended for people who meet the minimum age requirement
-        shown during registration. We do not knowingly provide accounts to
-        people below that age.
+        shown during registration. Users confirm this requirement during
+        signup. We do not knowingly provide accounts to people below that age.
       </p>
     ),
   },

@@ -142,7 +142,7 @@ export function signup(
   profile,
   navigate,
   discoverySource,
-  dateOfBirth,
+  ageConfirmed,
 ) {
   return async (dispatch) => {
     const toastId = notify.loading("Creating account...");
@@ -157,7 +157,7 @@ export function signup(
         profilePicture,
         profile,
         discoverySource,
-        dateOfBirth,
+        ageConfirmed,
       });
 
       if (!response.data.success) {

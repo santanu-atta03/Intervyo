@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { IntervyoLoader } from './Loader/Loader';
 
-export default function ProtectedRoute({ children, requireAge = true }) {
+export default function ProtectedRoute({ children }) {
   const [loading, setLoading] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [ageVerified, setAgeVerified] = useState(false);
-  const location = useLocation();
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -17,14 +16,14 @@ export default function ProtectedRoute({ children, requireAge = true }) {
       console.error('Could not read the saved account profile:', error);
     }
     setAuthenticated(!!token);
-    setAgeVerified(!!user?.ageVerifiedAt);
+    setAgeConfirmed(!!(user?.ageConfirmedAt || user?.ageVerifiedAt));
     setLoading(false);
   }, []);
 
   if (loading) return <IntervyoLoader label="Checking your account" />;
   if (!authenticated) return <Navigate to="/login" replace />;
-  if (requireAge && !ageVerified) {
-    return <Navigate to="/age-verification" replace state={{ from: location }} />;
+  if (!ageConfirmed) {
+    return <Navigate to="/register?confirmAge=1" replace />;
   }
 
   return children;

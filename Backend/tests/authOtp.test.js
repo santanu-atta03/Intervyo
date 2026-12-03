@@ -6,7 +6,9 @@ jest.unstable_mockModule("../models/Otp.model.js", () => ({
   default: { findOne: findOTP },
 }));
 
-const { verifyOTP } = await import("../controllers/Auth.controller.js");
+const { confirmAccountAge, verifyOTP } = await import(
+  "../controllers/Auth.controller.js"
+);
 
 const createResponse = () => {
   const response = {};
@@ -39,6 +41,23 @@ describe("Registration OTP verification", () => {
     expect(response.json).toHaveBeenCalledWith({
       success: true,
       message: "Email verified successfully",
+    });
+  });
+
+  describe("Age confirmation", () => {
+    it("requires an explicit true confirmation", async () => {
+      const response = createResponse();
+
+      await confirmAccountAge(
+        { body: { ageConfirmed: "true" }, user: { id: "user-1" } },
+        response,
+      );
+
+      expect(response.status).toHaveBeenCalledWith(400);
+      expect(response.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Confirm that you meet the minimum age requirement.",
+      });
     });
   });
 
