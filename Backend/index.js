@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 import { fileURLToPath } from "node:url";
 import passport from "./config/Passport.js";
 import authRoutes from "./routes/User.route.js";
+import accountRoutes from "./routes/account.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
 import { handleRazorpayWebhook } from "./controllers/Payment.controller.js";
 
@@ -63,6 +64,7 @@ const io = new Server(server, {
     credentials: true,
   },
 });
+app.set("io", io);
 
 app.use(cookieParser());
 app.use(helmet());
@@ -117,6 +119,7 @@ dbConnect();
 
 app.use('/api/contact', contactRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/account", accountRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/interview", interviewRoute);
 app.use("/api/interviews", interviewRoute); // Allow plural for compatibility, but use the same route file

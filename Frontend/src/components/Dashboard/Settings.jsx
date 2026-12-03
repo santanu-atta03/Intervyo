@@ -12,7 +12,10 @@ import {
   updateAchievements,
   getUserProfile,
 } from "../../services/operations/profileAPI";
-import { setLoading } from "../../slices/authSlice";
+import { setAuthUser, setLoading, setToken } from "../../slices/authSlice";
+import { setUser } from "../../slices/profileSlice";
+import { accountEndpoints } from "../../services/apis";
+import { apiConnector } from "../../services/apiConnector";
 import BrandLogo from "../shared/BrandLogo";
 import ThemeToggle from "../../components/ThemeToggle";
 import { ThemeContext } from "../../components/shared/ThemeContext";
@@ -229,6 +232,14 @@ export default function Settings() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false);
+  const [deletionCodeSent, setDeletionCodeSent] = useState(false);
+  const [deletionCode, setDeletionCode] = useState("");
+  const [deletionConfirmation, setDeletionConfirmation] = useState("");
+  const [deletionError, setDeletionError] = useState("");
+  const [sendingDeletionCode, setSendingDeletionCode] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [cameraConsentRevoked, setCameraConsentRevoked] = useState(false);
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -456,6 +467,83 @@ export default function Settings() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSendDeletionCode = async () => {
+    if (sendingDeletionCode || !token) return;
+
+    setSendingDeletionCode(true);
+    setDeletionError("");
+    try {
+      const { data } = await apiConnector(
+        "POST",
+        accountEndpoints.DELETE_ACCOUNT_CHALLENGE_API,
+        {},
+        { Authorization: `Bearer ${token}` },
+      );
+      if (!data.success) {
+        throw new Error(data.message || "Could not send confirmation code.");
+      }
+      setDeletionCodeSent(true);
+      notify.success(data.message);
+    } catch (requestError) {
+      console.error("Could not send account deletion code:", requestError);
+      setDeletionError(
+        requestError.response?.data?.message ||
+          requestError.message ||
+          "Could not send confirmation code. Please try again.",
+      );
+    } finally {
+      setSendingDeletionCode(false);
+    }
+  };
+
+  const handleDeleteAccount = async (event) => {
+    event.preventDefault();
+    if (
+      deletingAccount ||
+      deletionConfirmation !== "DELETE" ||
+      !/^\d{6}$/.test(deletionCode)
+    ) {
+      return;
+    }
+
+    setDeletingAccount(true);
+    setDeletionError("");
+    try {
+      const { data } = await apiConnector(
+        "DELETE",
+        accountEndpoints.DELETE_ACCOUNT_API,
+        { code: deletionCode, confirmation: deletionConfirmation },
+        { Authorization: `Bearer ${token}` },
+      );
+      if (!data.success) {
+        throw new Error(data.message || "Account deletion failed.");
+      }
+
+      dispatch(setToken(null));
+      dispatch(setAuthUser(null));
+      dispatch(setUser(null));
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      notify.success("Your account and personal data have been deleted.");
+      navigate("/", { replace: true });
+    } catch (deletionRequestError) {
+      console.error("Account deletion failed:", deletionRequestError);
+      setDeletionError(
+        deletionRequestError.response?.data?.message ||
+          deletionRequestError.message ||
+          "Account deletion failed. Please try again.",
+      );
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  const handleRevokeCameraConsent = () => {
+    localStorage.setItem("intervyo-camera-consent", "denied");
+    setCameraConsentRevoked(true);
+    notify.success("Camera consent has been revoked.");
   };
 
   const subscriptionLabel = user?.subscription?.plan?.toUpperCase() || "FREE";
@@ -942,9 +1030,38 @@ export default function Settings() {
                   <div className="p-8 rounded-2xl space-y-4" style={{ background: "var(--nk-cloud)", border: "1px solid var(--nk-hairline)" }}>
                     <h4 className="nk-caption-sm nk-mute uppercase tracking-widest font-bold">Danger Zone</h4>
                     <div className="flex flex-col sm:flex-row gap-4">
-                      <button className="nk-btn nk-btn-secondary flex-1" style={{ color: "var(--nk-sale)" }}>Deactivate Account</button>
-                      <button className="nk-btn nk-btn-primary flex-1" style={{ background: "var(--nk-sale)", color: "var(--nk-on-ink)" }}>Delete Account</button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowDeleteAccountDialog(true);
+                          setDeletionError("");
+                          setDeletionCode("");
+                          setDeletionConfirmation("");
+                          setDeletionCodeSent(false);
+                        }}
+                        className="nk-btn nk-btn-primary flex-1"
+                        style={{ background: "var(--nk-sale)", color: "var(--nk-on-ink)" }}
+                      >
+                        Delete Account
+                      </button>
                     </div>
+                  </div>
+
+                  <div className="p-8 rounded-2xl space-y-3" style={{ background: "var(--nk-cloud)", border: "1px solid var(--nk-hairline)" }}>
+                    <h4 className="nk-body-strong">Camera consent</h4>
+                    <p className="nk-mute text-sm">
+                      Revoke Intervyo&apos;s saved camera-consent choice here.
+                      Your browser&apos;s site permissions can also be changed
+                      in browser settings.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleRevokeCameraConsent}
+                      disabled={cameraConsentRevoked}
+                      className="nk-btn nk-btn-secondary"
+                    >
+                      {cameraConsentRevoked ? "Consent revoked" : "Revoke camera consent"}
+                    </button>
                   </div>
                 </div>
               )}
@@ -971,6 +1088,135 @@ export default function Settings() {
           </section>
         </div>
       </main>
+
+      {showDeleteAccountDialog && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !deletingAccount) {
+              setShowDeleteAccountDialog(false);
+            }
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-account-title"
+            className="w-full max-w-lg rounded-2xl border p-6 shadow-2xl sm:p-8"
+            style={{
+              background: "var(--nk-canvas)",
+              borderColor: "var(--nk-hairline)",
+              color: "var(--nk-ink)",
+            }}
+          >
+            <h2 id="delete-account-title" className="nk-h-lg">
+              Permanently delete your account?
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-red-600">
+              This may permanently remove your account, profile, interview
+              history, uploaded media, and other associated personal data.
+              Account deletion cannot be undone.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed nk-mute">
+              Transaction records will only be retained in anonymized form
+              where required by law. For your security, we&apos;ll email a
+              one-time confirmation code to {user?.email || "your account email"}.
+            </p>
+
+            {!deletionCodeSent ? (
+              <button
+                type="button"
+                onClick={handleSendDeletionCode}
+                disabled={sendingDeletionCode}
+                className="nk-btn nk-btn-primary mt-6 w-full"
+              >
+                {sendingDeletionCode ? "Sending code..." : "Send confirmation code"}
+              </button>
+            ) : (
+              <form className="mt-6 space-y-4" onSubmit={handleDeleteAccount}>
+                <label className="block text-sm font-medium" htmlFor="deletion-code">
+                  Email confirmation code
+                </label>
+                <input
+                  id="deletion-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={deletionCode}
+                  onChange={(event) =>
+                    setDeletionCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  className="w-full rounded-lg border px-4 py-3"
+                  style={{
+                    background: "var(--nk-cloud)",
+                    borderColor: "var(--nk-hairline)",
+                    color: "var(--nk-ink)",
+                  }}
+                  required
+                />
+                <label className="block text-sm font-medium" htmlFor="deletion-confirmation">
+                  Type DELETE to confirm
+                </label>
+                <input
+                  id="deletion-confirmation"
+                  type="text"
+                  value={deletionConfirmation}
+                  onChange={(event) => setDeletionConfirmation(event.target.value)}
+                  className="w-full rounded-lg border px-4 py-3"
+                  style={{
+                    background: "var(--nk-cloud)",
+                    borderColor: "var(--nk-hairline)",
+                    color: "var(--nk-ink)",
+                  }}
+                  required
+                />
+                {deletionError && (
+                  <p className="text-sm text-red-600" role="alert">
+                    {deletionError}
+                  </p>
+                )}
+                <div className="flex flex-col-reverse gap-3 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteAccountDialog(false)}
+                    disabled={deletingAccount}
+                    className="nk-btn nk-btn-secondary flex-1"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={
+                      deletingAccount ||
+                      deletionCode.length !== 6 ||
+                      deletionConfirmation !== "DELETE"
+                    }
+                    className="nk-btn nk-btn-primary flex-1"
+                    style={{ background: "var(--nk-sale)", color: "var(--nk-on-ink)" }}
+                  >
+                    {deletingAccount ? "Deleting account..." : "Confirm deletion"}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {!deletionCodeSent && deletionError && (
+              <p className="mt-4 text-sm text-red-600" role="alert">
+                {deletionError}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowDeleteAccountDialog(false)}
+              disabled={sendingDeletionCode || deletingAccount}
+              className="mt-4 w-full text-sm underline underline-offset-4 nk-mute"
+            >
+              Keep my account
+            </button>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

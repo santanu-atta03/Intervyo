@@ -14,10 +14,12 @@ import { IntervyoLoader } from "./components/Loader/Loader";
 const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
+const AgeVerification = lazy(() => import("./pages/AgeVerification"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const FAQ = lazy(() => import("./pages/FAQ"));
 const PrivacyPolicy = lazy(() => import("./pages/Privacy"));
 const TermsAndConditions = lazy(() => import("./pages/Terms"));
+const RefundPolicy = lazy(() => import("./pages/RefundPolicy"));
 const AboutUs = lazy(() => import("./pages/AboutUs"));
 const ContactUs = lazy(() => import("./pages/ContactUs"));
 const Career = lazy(() => import("./pages/Career"));
@@ -46,10 +48,10 @@ function App() {
   const location = useLocation();
   const { token } = useSelector((state) => state.auth);
 
-  const hideFooterRoutes = ["/", "/login", "/register"];
+  const hideFooterRoutes = ["/", "/login", "/register", "/age-verification"];
   const hideFooter = hideFooterRoutes.includes(location.pathname);
 
-  const hideNavbarRoutes = ["/", "/login", "/register","/privacy", "/dashboard", "/settings", "/pricing", "/career", "/terms", "/cookie-policy", "/docs", "/interview-setup", "/auth/callback", "/blog", "/history", "/analytics", "/resources"];
+  const hideNavbarRoutes = ["/", "/login", "/register", "/age-verification","/privacy", "/dashboard", "/settings", "/pricing", "/career", "/terms", "/refund-policy", "/cookie-policy", "/docs", "/interview-setup", "/auth/callback", "/blog", "/history", "/analytics", "/resources"];
   const hideNavbar =
     hideNavbarRoutes.includes(location.pathname) ||
     location.pathname.startsWith("/interview-room") ||
@@ -74,12 +76,21 @@ function App() {
           />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route
+            path="/age-verification"
+            element={
+              <ProtectedRoute requireAge={false}>
+                <AgeVerification />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/verify-email" element={<Navigate to="/register" replace />} />
           <Route path="/domain-selection" element={<Navigate to="/register" replace />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/faq" element={<FAQ />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/terms" element={<TermsAndConditions />} />
+          <Route path="/refund-policy" element={<RefundPolicy />} />
           <Route path="/about" element={<AboutUs />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/career" element={<Career />} />

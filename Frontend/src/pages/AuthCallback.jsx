@@ -5,7 +5,7 @@ import { setAuthUser, setToken } from "../slices/authSlice";
 import { setUser } from "../slices/profileSlice";
 import { IntervyoLoader } from "../components/Loader/Loader";
 
-const API_URL_LOGIN = "https://intervyo.onrender.com";
+const API_URL_LOGIN = import.meta.env.VITE_BASE_URL || "http://localhost:5000";
 export default function AuthCallback() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -28,11 +28,26 @@ export default function AuthCallback() {
         Authorization: `Bearer ${token}`,
       },
     })
-      .then((res) => {
-        if (!res.ok) throw new Error("Unauthorized");
-        return res.json();
+      .then(async (res) => {
+        const data = await res.json();
+        if (
+          res.status === 403 &&
+          ["AGE_VERIFICATION_REQUIRED", "MINIMUM_AGE_NOT_MET"].includes(
+            data.code,
+          )
+        ) {
+          dispatch(setToken(token));
+          localStorage.setItem("user", JSON.stringify({}));
+          navigate("/age-verification", { replace: true });
+          return null;
+        }
+        if (!res.ok) {
+          throw new Error(data.message || "Unauthorized");
+        }
+        return data;
       })
       .then((data) => {
+        if (!data) return;
         if (!data.success || !data.user) {
           throw new Error("The account profile was not returned.");
         }
@@ -41,7 +56,7 @@ export default function AuthCallback() {
         dispatch(setAuthUser(data.user));
         dispatch(setUser(data.user));
         localStorage.setItem("user", JSON.stringify(data.user));
-        navigate("/dashboard");
+        navigate(data.user.ageVerifiedAt ? "/dashboard" : "/age-verification");
       })
       .catch(() => {
         navigate("/login?error=auth_failed");

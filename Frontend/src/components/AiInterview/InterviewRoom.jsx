@@ -1837,11 +1837,15 @@ const InterviewRoom = ({ initialStream = null }) => {
             .some((track) => track.readyState === "live");
 
         if (!hasLiveTracks(localStream)) {
+          const cameraConsentGranted =
+            localStorage.getItem("intervyo-camera-consent") === "granted";
           localStream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
+            video: cameraConsentGranted
+              ? {
+                  width: { ideal: 1280 },
+                  height: { ideal: 720 },
+                }
+              : false,
             audio: {
               echoCancellation: true,
               noiseSuppression: true,
@@ -2237,6 +2241,7 @@ const InterviewRoom = ({ initialStream = null }) => {
       reconnection: true,
       reconnectionAttempts: 5,
       reconnectionDelay: 1000,
+      auth: { token },
     });
 
     newSocket.on("connect", () => {
@@ -2334,6 +2339,7 @@ const InterviewRoom = ({ initialStream = null }) => {
     navigate,
     session,
     socketUrl,
+    token,
   ]);
 
   const handleStartInterview = async () => {

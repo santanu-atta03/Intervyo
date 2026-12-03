@@ -9,6 +9,10 @@ jest.unstable_mockModule("../config/db.js", () => ({
 
 // Mock auth to inject a test user on protected routes
 jest.unstable_mockModule("../middlewares/auth.js", () => ({
+  authenticateIdentity: (req, res, next) => {
+    req.user = { id: "user1" };
+    next();
+  },
   authenticate: (req, res, next) => {
     req.user = { id: "user1" };
     next();
@@ -27,6 +31,7 @@ const deleteMock = jest.fn(async () => {});
 jest.unstable_mockModule("../config/cloudinary.js", () => ({
   uploadToCloudinary: uploadMock,
   deleteFromCloudinary: deleteMock,
+  deleteAccountMediaFromCloudinary: jest.fn(async () => {}),
   upload: { single: () => (req, res, next) => next() },
   default: {},
 }));

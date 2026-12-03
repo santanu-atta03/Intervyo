@@ -46,17 +46,17 @@ const session = {
   questionEvaluations: [],
   save: jest.fn(async () => {}),
 };
-const interviewFindById = jest.fn();
-const sessionFindById = jest.fn();
+const interviewFindOne = jest.fn();
+const sessionFindOne = jest.fn();
 const evaluateAnswer = jest.fn();
 const evaluateReferenceAnswer = jest.fn();
 
 jest.unstable_mockModule("../models/Interview.model.js", () => ({
-  default: { findById: interviewFindById },
+  default: { findOne: interviewFindOne },
 }));
 
 jest.unstable_mockModule("../models/InterviewSession.js", () => ({
-  default: { findById: sessionFindById },
+  default: { findOne: sessionFindOne },
 }));
 
 jest.unstable_mockModule("../config/openai.js", () => ({
@@ -98,8 +98,8 @@ describe("interview socket startup", () => {
       questionsAnswered: 0,
       categoryScores: { technical: 0, communication: 0 },
     };
-    interviewFindById.mockResolvedValue(interview);
-    sessionFindById.mockReturnValue({
+    interviewFindOne.mockResolvedValue(interview);
+    sessionFindOne.mockReturnValue({
       populate: jest.fn().mockResolvedValue(session),
     });
   });
@@ -113,6 +113,7 @@ describe("interview socket startup", () => {
     const emittedMessages = [];
     const socket = {
       id: "socket-1",
+      data: { userId: "user-1" },
       on: jest.fn((event, handler) => socketHandlers.set(event, handler)),
       emit: jest.fn((event, payload) => {
         if (event === "ai-message") emittedMessages.push(payload);
@@ -120,6 +121,7 @@ describe("interview socket startup", () => {
       join: jest.fn(),
     };
     const io = {
+      use: jest.fn(),
       on: jest.fn((event, handler) => {
         if (event === "connection") handler(socket);
       }),
@@ -157,6 +159,7 @@ describe("interview socket startup", () => {
     const emittedMessages = [];
     const socket = {
       id: "socket-1",
+      data: { userId: "user-1" },
       on: jest.fn((event, handler) => socketHandlers.set(event, handler)),
       emit: jest.fn((event, payload) => {
         if (event === "ai-message") emittedMessages.push(payload);
@@ -164,6 +167,7 @@ describe("interview socket startup", () => {
       join: jest.fn(),
     };
     const io = {
+      use: jest.fn(),
       on: jest.fn((event, handler) => {
         if (event === "connection") handler(socket);
       }),

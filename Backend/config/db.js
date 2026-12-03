@@ -5,7 +5,12 @@ dotenv.config();
 
 export const dbConnect = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URL, {
+    const mongoUrl = process.env.MONGODB_URL || process.env.MONGODB_URI;
+    if (!mongoUrl) {
+      throw new Error("Set MONGODB_URL or MONGODB_URI to connect to MongoDB.");
+    }
+
+    await mongoose.connect(mongoUrl, {
       serverSelectionTimeoutMS: 5000,
       family: 4,
     });

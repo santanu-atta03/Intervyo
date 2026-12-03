@@ -1077,6 +1077,9 @@
 
 import InterviewSession from "../models/InterviewSession.js";
 import Interview from "../models/Interview.model.js";
+import jwt from "jsonwebtoken";
+import User from "../models/User.model.js";
+import { calculateAge, getMinimumUserAge } from "../utils/ageVerification.js";
 import { evaluateAnswer } from "../config/openai.js";
 import { textToSpeech } from "../config/elevenlabs.js";
 import answerEvaluator from "../services/answerEvaluator.js";
@@ -1437,16 +1440,50 @@ function getFallbackCodeEvaluation(code, language) {
 // MAIN SOCKET HANDLER
 // ============================================
 export default (io) => {
+  io.use(async (socket, next) => {
+    try {
+      const token = socket.handshake.auth?.token;
+      if (!token) {
+        return next(new Error("Authentication required"));
+      }
+
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const user = await User.findById(decoded.id)
+        .select("+dateOfBirth ageVerifiedAt")
+        .lean();
+      const age = user ? calculateAge(user.dateOfBirth) : null;
+      if (!user || !user.ageVerifiedAt || age < getMinimumUserAge()) {
+        return next(new Error("Age verification is required"));
+      }
+
+      socket.data.userId = user._id.toString();
+      next();
+    } catch (error) {
+      console.error("Interview socket authentication failed:", error.message);
+      next(new Error("Authentication failed"));
+    }
+  });
+
   io.on("connection", (socket) => {
     console.log("✅ Client connected:", socket.id);
+    socket.join(`account:${socket.data.userId}`);
 
     // =====================================
     // JOIN ROOM
     // =====================================
-    socket.on("join-room", async ({ roomId, userId }) => {
+    socket.on("join-room", async ({ roomId }) => {
       try {
+        const interview = await Interview.findOne({
+          _id: roomId,
+          userId: socket.data.userId,
+        }).select("_id");
+        if (!interview) {
+          socket.emit("error", { message: "Interview not found" });
+          return;
+        }
+
         socket.join(roomId);
-        console.log(`✅ User ${userId} joined room ${roomId}`);
+        console.log(`✅ User ${socket.data.userId} joined interview room`);
 
         socket.emit("interview-ready", {
           roomId,
@@ -1465,9 +1502,15 @@ export default (io) => {
       try {
         console.log("🎬 Starting interview:", { sessionId, interviewId });
 
-        const interview = await Interview.findById(interviewId);
+        const interview = await Interview.findOne({
+          _id: interviewId,
+          userId: socket.data.userId,
+        });
         const session =
-          await InterviewSession.findById(sessionId).populate("interviewId");
+          await InterviewSession.findOne({
+            _id: sessionId,
+            userId: socket.data.userId,
+          }).populate("interviewId");
 
         if (!session || !interview) {
           socket.emit("error", { message: "Session or interview not found" });
@@ -1572,7 +1615,10 @@ export default (io) => {
           console.log("💬 Processing answer for question", questionIndex);
 
           const session =
-            await InterviewSession.findById(sessionId).populate("interviewId");
+            await InterviewSession.findOne({
+              _id: sessionId,
+              userId: socket.data.userId,
+            }).populate("interviewId");
           if (!session) {
             socket.emit("error", { message: "Session not found" });
             acknowledge?.({ success: false, message: "Session not found" });
@@ -1828,7 +1874,10 @@ export default (io) => {
           console.log("💻 Code submission received");
 
           const session =
-            await InterviewSession.findById(sessionId).populate("interviewId");
+            await InterviewSession.findOne({
+              _id: sessionId,
+              userId: socket.data.userId,
+            }).populate("interviewId");
           if (!session) {
             socket.emit("error", { message: "Session not found" });
             acknowledge?.({ success: false, message: "Session not found" });
@@ -1922,8 +1971,14 @@ export default (io) => {
     // =====================================
     socket.on("end-interview", async ({ sessionId, interviewId }, acknowledge) => {
       try {
-        const session = await InterviewSession.findById(sessionId);
-        const interview = await Interview.findById(interviewId);
+        const session = await InterviewSession.findOne({
+          _id: sessionId,
+          userId: socket.data.userId,
+        });
+        const interview = await Interview.findOne({
+          _id: interviewId,
+          userId: socket.data.userId,
+        });
 
         if (!session || !interview) {
           socket.emit("error", { message: "Session or interview not found" });

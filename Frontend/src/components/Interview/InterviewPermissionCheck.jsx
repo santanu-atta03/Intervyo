@@ -612,6 +612,8 @@ export default function InterviewPermissionCheck({
   const [loading, setLoading] = useState(true);
   const [startingInterview, setStartingInterview] = useState(false);
   const [error, setError] = useState("");
+  const [cameraConsentOpen, setCameraConsentOpen] = useState(true);
+  const [cameraDeclined, setCameraDeclined] = useState(false);
 
   const streamRef = useRef(null);
   const permissionRequestRef = useRef(0);
@@ -619,8 +621,6 @@ export default function InterviewPermissionCheck({
   const permissionTheme = theme === "dark" ? "dark" : "light";
 
   useEffect(() => {
-    void checkPermissions();
-
     return () => {
       permissionRequestRef.current += 1;
 
@@ -632,7 +632,7 @@ export default function InterviewPermissionCheck({
     };
   }, []);
 
-  const checkPermissions = async () => {
+  const checkPermissions = async (includeCamera = true) => {
     const requestId = permissionRequestRef.current + 1;
 
     permissionRequestRef.current = requestId;
@@ -675,7 +675,7 @@ export default function InterviewPermissionCheck({
     try {
       const stream =
         await navigator.mediaDevices.getUserMedia({
-          video: true,
+          video: includeCamera,
           audio: true,
         });
 
@@ -687,8 +687,12 @@ export default function InterviewPermissionCheck({
       streamRef.current = stream;
 
       setPermissions({
-        camera: true,
-        microphone: true,
+        camera: includeCamera && stream.getVideoTracks().some(
+          (track) => track.readyState === "live",
+        ),
+        microphone: stream.getAudioTracks().some(
+          (track) => track.readyState === "live",
+        ),
         speechRecognition: true,
       });
     } catch (mediaError) {
@@ -705,9 +709,9 @@ export default function InterviewPermissionCheck({
       });
 
       setError(
-        mediaError.name === "NotAllowedError"
-          ? "Camera and microphone access was denied. Allow access in your browser settings and try again."
-          : "Unable to access your camera and microphone. Check your device and browser settings.",
+        includeCamera
+          ? "Camera or microphone access was denied. Try again, or continue with microphone only."
+          : "Microphone access was denied. Allow microphone access in browser settings and try again.",
       );
     } finally {
       if (requestId === permissionRequestRef.current) {
@@ -718,7 +722,6 @@ export default function InterviewPermissionCheck({
 
   const handleStartInterview = async () => {
     if (
-      !permissions.camera ||
       !permissions.microphone ||
       !permissions.speechRecognition
     ) {
@@ -758,9 +761,7 @@ export default function InterviewPermissionCheck({
   };
 
   const permissionsGranted =
-    permissions.camera &&
-    permissions.microphone &&
-    permissions.speechRecognition;
+    permissions.microphone && permissions.speechRecognition;
 
   return (
     <div
@@ -856,11 +857,20 @@ export default function InterviewPermissionCheck({
                 <button
                   type="button"
                   className="permission-retry"
-                  onClick={checkPermissions}
+                  onClick={() => checkPermissions(!cameraDeclined)}
                 >
                   <RefreshCw size={15} />
                   Try again
                 </button>
+                {!cameraDeclined && (
+                  <button
+                    type="button"
+                    className="permission-retry"
+                    onClick={() => checkPermissions(false)}
+                  >
+                    Continue with microphone only
+                  </button>
+                )}
               </div>
             ) : (
               <>
@@ -868,8 +878,9 @@ export default function InterviewPermissionCheck({
                   <PermissionItem
                     icon={<Camera size={19} />}
                     label="Camera access"
-                    description="Used for video interview and body-language feedback."
+                    description="Optional video preview and visual interview feedback."
                     granted={permissions.camera}
+                    optional
                   />
 
                   <PermissionItem
@@ -905,6 +916,15 @@ export default function InterviewPermissionCheck({
                     </>
                   )}
                 </button>
+                {!permissions.camera && !cameraDeclined && (
+                  <button
+                    type="button"
+                    className="permission-retry"
+                    onClick={() => checkPermissions(false)}
+                  >
+                    Continue with microphone only
+                  </button>
+                )}
 
                 <div className="permission-tip">
                   <Lightbulb
@@ -949,6 +969,63 @@ export default function InterviewPermissionCheck({
           <span>Progress</span>
         </div>
       </main>
+
+      {cameraConsentOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          role="presentation"
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="camera-consent-title"
+            className="w-full max-w-lg rounded-2xl border border-[#414141] bg-[#202020] p-6 text-white shadow-2xl sm:p-8"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#555] bg-white/[0.05]">
+              <Camera className="h-5 w-5 text-[#D1F48C]" />
+            </div>
+            <h2 id="camera-consent-title" className="mt-4 text-xl font-semibold">
+              Allow camera access for this interview?
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#bbb]">
+              Camera access is optional and can provide a live preview and
+              visual interview feedback. Intervyo will only request camera
+              access if you accept. Accepting does not authorize recording,
+              uploading, or storing camera footage.
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-[#bbb]">
+              If you decline, you can continue with an audio-only interview.
+              Your browser may still ask separately for microphone access.
+            </p>
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => {
+                  setCameraConsentOpen(false);
+                  setCameraDeclined(true);
+                  localStorage.setItem("intervyo-camera-consent", "denied");
+                  void checkPermissions(false);
+                }}
+                className="flex h-11 flex-1 items-center justify-center rounded-full border border-[#555] text-sm font-medium transition hover:bg-white/[0.06]"
+              >
+                Decline camera
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCameraConsentOpen(false);
+                  setCameraDeclined(false);
+                  localStorage.setItem("intervyo-camera-consent", "granted");
+                  void checkPermissions(true);
+                }}
+                className="flex h-11 flex-1 items-center justify-center rounded-full bg-[#e6e6e6] text-sm font-semibold text-[#111] transition hover:bg-white"
+              >
+                Accept and continue
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
@@ -958,6 +1035,7 @@ function PermissionItem({
   label,
   description,
   granted,
+  optional = false,
 }) {
   return (
     <div
@@ -981,7 +1059,7 @@ function PermissionItem({
         }`}
       >
         {granted ? <Check size={14} /> : <AlertCircle size={14} />}
-        {granted ? "Granted" : "Required"}
+        {granted ? "Granted" : optional ? "Optional" : "Required"}
       </span>
     </div>
   );

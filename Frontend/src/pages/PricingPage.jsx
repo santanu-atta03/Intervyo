@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import SEO from "../components/shared/SEO";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Check, ChevronDown } from "lucide-react";
 import Lenis from "@studio-freight/lenis";
 import Navbar from "../components/Navbar";
@@ -77,6 +77,7 @@ export default function PricingPage() {
   const { refreshNotifications } = useNotifications();
   const [billingCycle, setBillingCycle] = useState("monthly");
   const [purchasing, setPurchasing] = useState(false);
+  const [refundPolicyAccepted, setRefundPolicyAccepted] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
   const lenisRef = useRef(null);
 
@@ -113,6 +114,11 @@ export default function PricingPage() {
   };
 
   const handleProPurchase = async () => {
+    if (!refundPolicyAccepted) {
+      notify.error("Please review the Refund Policy before checkout.");
+      return;
+    }
+
     if (!token) {
       notify.error("Please sign in before purchasing Pro.");
       navigate("/login");
@@ -223,7 +229,7 @@ export default function PricingPage() {
     },
     {
       q: "Do you offer refunds?",
-      a: "We offer a 7-day money-back guarantee on all paid plans. If you are not satisfied within your first week, reach out directly to our team for a full refund.",
+      a: "Refund requests are reviewed individually and are not automatic or guaranteed. See our Refund Policy for eligibility and the request process.",
     },
     {
       q: "What payment methods do you accept?",
@@ -465,6 +471,26 @@ export default function PricingPage() {
                 <p className="mt-3 text-center text-xs tracking-wider text-[#E8DFD2]/70 uppercase">
                   One-time payment · No automatic renewal
                 </p>
+                <label className="mt-4 flex items-start justify-center gap-2 text-xs leading-5 text-[#B5B3AC]">
+                  <input
+                    type="checkbox"
+                    checked={refundPolicyAccepted}
+                    onChange={(event) =>
+                      setRefundPolicyAccepted(event.target.checked)
+                    }
+                    className="mt-1 accent-[#D1F48C]"
+                  />
+                  <span>
+                    I have reviewed the{" "}
+                    <Link
+                      to="/refund-policy"
+                      className="text-[#D1F48C] underline underline-offset-2 hover:text-white"
+                    >
+                      Refund Policy
+                    </Link>
+                    .
+                  </span>
+                </label>
               </div>
             </div>
 

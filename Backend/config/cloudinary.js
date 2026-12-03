@@ -61,4 +61,48 @@ export const deleteFromCloudinary = async (imageUrl) => {
   }
 };
 
+export const deleteAccountMediaFromCloudinary = async (mediaUrl) => {
+  if (typeof mediaUrl !== "string" || !mediaUrl.startsWith("https://")) {
+    return;
+  }
+
+  const parsedUrl = new URL(mediaUrl);
+  if (parsedUrl.hostname !== "res.cloudinary.com") return;
+
+  const cloudName = cloudinary.config().cloud_name;
+  if (!cloudName) {
+    throw new Error("Cloudinary is not configured for account media deletion.");
+  }
+
+  const pathParts = parsedUrl.pathname.split("/").filter(Boolean);
+  if (pathParts[0] !== cloudName) return;
+
+  const resourceTypeIndex = pathParts.findIndex((part) =>
+    ["image", "video", "raw"].includes(part),
+  );
+  if (resourceTypeIndex < 0 || pathParts[resourceTypeIndex + 1] !== "upload") {
+    return;
+  }
+
+  let publicIdParts = pathParts.slice(resourceTypeIndex + 2);
+  if (publicIdParts[0]?.startsWith("v") && /^v\d+$/.test(publicIdParts[0])) {
+    publicIdParts = publicIdParts.slice(1);
+  }
+
+  const lastPart = publicIdParts.at(-1);
+  if (!lastPart) return;
+  if (pathParts[resourceTypeIndex] !== "raw") {
+    publicIdParts[publicIdParts.length - 1] = lastPart.replace(/\.[^.]+$/, "");
+  }
+
+  const publicId = decodeURIComponent(publicIdParts.join("/"));
+  const result = await cloudinary.uploader.destroy(publicId, {
+    resource_type: pathParts[resourceTypeIndex],
+  });
+
+  if (!["ok", "not found"].includes(result.result)) {
+    throw new Error("Cloudinary did not confirm media deletion.");
+  }
+};
+
 export default cloudinary;

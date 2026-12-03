@@ -27,6 +27,7 @@ import {
   verifyOtp,
   warmUpAuthService,
 } from "../services/operations/authAPI";
+import { BASE_URL } from "../services/apis";
 
 const HERO_IMAGE = {
   register_img: "https://res.cloudinary.com/do6qh4gup/image/upload/v1794378800/upscalemedia-transformed_1_fejyc8.png",
@@ -128,6 +129,8 @@ function Register() {
   const [platform, setPlatform] = useState("");
   const [experience, setExperience] = useState("");
   const [discoverySource, setDiscoverySource] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [minimumAge, setMinimumAge] = useState(18);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -139,6 +142,28 @@ function Register() {
 
   useEffect(() => {
     warmUpAuthService();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE_URL}/auth/age-policy`)
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Age policy is unavailable.");
+        }
+        if (active) setMinimumAge(result.minimumAge);
+      })
+      .catch((policyError) => {
+        console.error("Age policy load failed:", policyError);
+        if (active) {
+          setError("Could not load the age policy. Please try again later.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -312,6 +337,11 @@ const handleVerifyOtp = useCallback(async () => {
     }
 
     if (step === 5) {
+      if (!dateOfBirth) {
+        setError("Please enter your date of birth");
+        return;
+      }
+
       if (!discoverySource) {
         setError("Please tell us where you heard about Intervyo");
         return;
@@ -337,6 +367,7 @@ const handleVerifyOtp = useCallback(async () => {
           profile,
           navigate,
           discoverySource,
+          dateOfBirth,
         ),
       );
     }
@@ -871,6 +902,31 @@ const handleVerifyOtp = useCallback(async () => {
                     </select>
                   </div>
 
+                  <div className="mt-5">
+                    <label
+                      htmlFor="signup-date-of-birth"
+                      className="mb-2 block text-[12px] font-semibold text-white"
+                    >
+                      Date of birth
+                    </label>
+                    <input
+                      id="signup-date-of-birth"
+                      type="date"
+                      value={dateOfBirth}
+                      max={new Date().toISOString().slice(0, 10)}
+                      onChange={(event) => {
+                        setDateOfBirth(event.target.value);
+                        setError("");
+                      }}
+                      className="h-[39px] w-full rounded-[5px] border border-[#414141] bg-[#292929] px-3 text-[12px] text-white outline-none transition focus:border-[#72b2ff] focus:ring-1 focus:ring-[#72b2ff]/30"
+                      required
+                    />
+                    <p className="mt-2 text-left text-[11px] leading-relaxed text-[#aaa]">
+                      You must be at least {minimumAge} years old to create an
+                      account. We use your date of birth to verify eligibility.
+                    </p>
+                  </div>
+
                   {error && (
                     <p className="mt-3 text-[11px] text-red-300">{error}</p>
                   )}
@@ -914,89 +970,42 @@ const handleVerifyOtp = useCallback(async () => {
                     className="mt-6 flex justify-center gap-2 sm:gap-3"
                     aria-label="Six-digit email verification code"
                   >
-                    {otp.map((digit, index) => (
-                      // <motion.input
-                      //   key={index}
-                      //   ref={(element) => {
-                      //     otpInputRefs.current[index] = element;
-                      //   }}
-                      //   type="text"
-                      //   inputMode="numeric"
-                      //   autoComplete={index === 0 ? "one-time-code" : "off"}
-                      //   aria-label={`Verification digit ${index + 1}`}
-                      //   maxLength={index === 0 ? 6 : 1}
-                      //   value={digit}
-                      //   disabled={loading}
-                      //   onChange={(event) =>
-                      //     handleOtpChange(event.target.value, index)
-                      //   }
-                      //   onPaste={handleOtpPaste}
-                      //   onKeyDown={(event) => {
-                      //     if (
-                      //       event.key === "Backspace" &&
-                      //       !digit &&
-                      //       index > 0
-                      //     ) {
-                      //       otpInputRefs.current[index - 1]?.focus();
-                      //     } else if (
-                      //       event.key === "ArrowLeft" &&
-                      //       index > 0
-                      //     ) {
-                      //       otpInputRefs.current[index - 1]?.focus();
-                      //     } else if (
-                      //       event.key === "ArrowRight" &&
-                      //       index < 5
-                      //     ) {
-                      //       otpInputRefs.current[index + 1]?.focus();
-                      //     }
-                      //   }}
-                      //   animate={
-                      //     digit
-                      //       ? { scale: [0.92, 1.06, 1], y: [3, 0] }
-                      //       : { scale: 1, y: 0 }
-                      //   }
-                      //   transition={{ duration: 0.22, ease: "easeOut" }}
-                      //   className="h-12 w-10 rounded-[5px] border border-[#414141] bg-[#202020] text-center text-lg font-semibold text-white outline-none transition-colors focus:border-[#D1F48C] focus:ring-2 focus:ring-[#D1F48C]/20 disabled:opacity-60 sm:h-14 sm:w-12 sm:text-xl"
-                      // />
+                    <CodeSlots
+                      length={6}
+                      value={otp.join("")}
+                      onChange={(value) => {
+                        const digits = value.replace(/\D/g, "").slice(0, 6);
 
-<CodeSlots
-  length={6}
-  value={otp.join("")}
-  onChange={(value) => {
-    const digits = value.replace(/\D/g, "").slice(0, 6);
+                        setOtp([
+                          ...digits.split(""),
+                          ...Array(6 - digits.length).fill(""),
+                        ]);
 
-    setOtp([
-      ...digits.split(""),
-      ...Array(6 - digits.length).fill("")
-    ]);
-
-    autoSubmittedOtp.current = "";
-  }}
-  onComplete={(code) => {
-    if (code.length === 6) {
-      setOtp(code.split(""));
-    }
-  }}
-  status="idle"
-  accentColor="#FFFFFF"
-  inkColor="#000000"
-  slotColor="#FFFFFF"
-  digitColor="#000000"
-  dangerColor="#ff3b30"
-  slotSize={44}
-  gap={8}
-  radius={5}
-  bounce={0.2}
-  settle={0.3}
-  rise={8}
-  cascade={20}
-  mask={false}
-  caret
-  outcome="accept"
-  disabled={loading}
-/>
-
-                    ))}
+                        autoSubmittedOtp.current = "";
+                      }}
+                      onComplete={(code) => {
+                        if (code.length === 6) {
+                          setOtp(code.split(""));
+                        }
+                      }}
+                      status="idle"
+                      accentColor="#FFFFFF"
+                      inkColor="#000000"
+                      slotColor="#FFFFFF"
+                      digitColor="#000000"
+                      dangerColor="#ff3b30"
+                      slotSize={44}
+                      gap={8}
+                      radius={5}
+                      bounce={0.2}
+                      settle={0.3}
+                      rise={8}
+                      cascade={20}
+                      mask={false}
+                      caret
+                      outcome="accept"
+                      disabled={loading}
+                    />
                   </div>
 
                   <button

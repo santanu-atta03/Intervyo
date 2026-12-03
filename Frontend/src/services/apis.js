@@ -9,7 +9,14 @@ export const authEndpoints = {
   LOGIN_API: `${BASE_URL}/auth/login`,
   LOGOUT_API: `${BASE_URL}/auth/logout`,
   GET_CURRENT_USER_API: `${BASE_URL}/auth/me`,
+  AGE_POLICY_API: `${BASE_URL}/auth/age-policy`,
+  AGE_VERIFICATION_API: `${BASE_URL}/auth/age-verification`,
   HEALTH_CHECK_API: `${BASE_URL}/health`,
+};
+
+export const accountEndpoints = {
+  DELETE_ACCOUNT_CHALLENGE_API: `${BASE_URL}/account/deletion-challenge`,
+  DELETE_ACCOUNT_API: `${BASE_URL}/account`,
 };
 
 export const contactEndpoints = {

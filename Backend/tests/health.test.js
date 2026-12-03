@@ -10,6 +10,10 @@ jest.unstable_mockModule("../config/db.js", () => ({
 
 // Mock auth to avoid importing the real middleware with syntax issues
 jest.unstable_mockModule("../middlewares/auth.js", () => ({
+  authenticateIdentity: (req, res, next) => {
+    req.user = { id: "user1" };
+    next();
+  },
   authenticate: (req, res, next) => {
     req.user = { id: "user1" };
     next();
@@ -38,6 +42,7 @@ jest.unstable_mockModule("../config/cloudinary.js", () => ({
     secure_url: "https://cdn.example.com/x.png",
   })),
   deleteFromCloudinary: jest.fn(async () => {}),
+  deleteAccountMediaFromCloudinary: jest.fn(async () => {}),
   upload: { single: () => (req, res, next) => next() },
   default: {},
 }));

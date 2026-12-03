@@ -11,7 +11,14 @@ export const checkBrowserSupport = () => {
   return checks;
 };
 
-export const requestMediaPermissions = async () => {
+export const requestMediaPermissions = async (cameraConsent) => {
+  if (cameraConsent !== true) {
+    return {
+      success: false,
+      error: "Explicit camera consent is required before requesting media access.",
+    };
+  }
+
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: true,

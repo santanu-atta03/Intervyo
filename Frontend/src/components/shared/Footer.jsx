@@ -201,7 +201,7 @@ export default function Footer() {
               © {new Date().getFullYear()} Intervyo. All rights reserved.
             </p>
 
-            <div className="flex items-center gap-6 text-neutral-600 dark:text-neutral-400">
+            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-neutral-600 dark:text-neutral-400 sm:justify-end">
               <Link
                 to="/privacy"
                 className="underline underline-offset-4 decoration-neutral-300 dark:decoration-neutral-700 hover:text-neutral-900 dark:hover:text-white hover:decoration-neutral-900 dark:hover:decoration-white transition-colors"
@@ -213,6 +213,12 @@ export default function Footer() {
                 className="underline underline-offset-4 decoration-neutral-300 dark:decoration-neutral-700 hover:text-neutral-900 dark:hover:text-white hover:decoration-neutral-900 dark:hover:decoration-white transition-colors"
               >
                 Terms of Service
+              </Link>
+              <Link
+                to="/refund-policy"
+                className="underline underline-offset-4 decoration-neutral-300 dark:decoration-neutral-700 hover:text-neutral-900 dark:hover:text-white hover:decoration-neutral-900 dark:hover:decoration-white transition-colors"
+              >
+                Refund Policy
               </Link>
               <Link
                 to="/cookie-policy"

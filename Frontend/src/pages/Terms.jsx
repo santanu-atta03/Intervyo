@@ -89,8 +89,14 @@ const sections = [
         <p>Certain features may require a paid subscription. By purchasing a plan, you agree to the following:</p>
         <ul>
           <li>Fees are billed as displayed at the time of purchase</li>
-          <li>Subscriptions may renew automatically unless cancelled</li>
-          <li>Payments are generally non-refundable unless stated otherwise</li>
+          <li>Paid Pro access is a one-time purchase and does not automatically renew</li>
+          <li>
+            Refund requests are reviewed individually under our{" "}
+            <Link to="/refund-policy" className="underline underline-offset-2">
+              Refund Policy
+            </Link>
+            ; refunds are not automatic or guaranteed
+          </li>
         </ul>
       </>
     ),

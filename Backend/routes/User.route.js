@@ -7,9 +7,15 @@ import {
   login,
   getCurrentUser,
   logout,
+  getAgePolicy,
+  verifyAccountAge,
 } from "../controllers/Auth.controller.js";
 import passport from "passport";
-import { authenticate, protect } from "../middlewares/auth.js";
+import {
+  authenticate,
+  authenticateIdentity,
+  protect,
+} from "../middlewares/auth.js";
 const router = express.Router();
 const isProd = process.env.NODE_ENV === "production";
 
@@ -20,6 +26,8 @@ router.post("/verify-otp", verifyOTP);
 router.post("/register", register);
 router.post("/login", login);
 router.get("/me", protect, getCurrentUser);
+router.get("/age-policy", getAgePolicy);
+router.post("/age-verification", authenticateIdentity, verifyAccountAge);
 router.post("/logout", logout);
 
 router.get(

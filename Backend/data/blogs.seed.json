@@ -441,5 +441,558 @@
         "text": "Red flag to avoid: Never blame teammates, managers, or 'bad requirements' for a failure. Demonstrate accountability and focus on what you controlled."
       }
     ]
+  },
+  {
+    "title": "Why Good Engineers Fail Live Coding Interviews (And How to Fix It)",
+    "slug": "why-good-engineers-fail-live-coding-interviews",
+    "excerpt": "Passing a live coding round requires a different muscle than shipping production features. Learn how to externalize your thinking, manage time under pressure, and avoid silent spirals.",
+    "coverImage": "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Developer monitor showing source code in a dimly lit workspace",
+    "tags": ["Coding Interviews", "Career Growth", "Engineering Mindset", "Live Coding"],
+    "featured": true,
+    "status": "published",
+    "publishedAt": "2026-12-02T14:00:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Every hiring team has seen it happen: a developer who ships clean, resilient features every day freezes up on a medium-difficulty graph problem during a 45-minute screen. Meanwhile, a candidate with half their real-world experience breezes through."
+      },
+      {
+        "type": "paragraph",
+        "text": "The difference rarely comes down to raw intelligence. In your day job, you have documentation, quiet focus, iterative commits, and hours to untangle edge cases. A live coding interview compresses design, implementation, testing, and communication into forty-five minutes while someone watches your cursor blink."
+      },
+      {
+        "type": "quote",
+        "text": "In production, only the final merged pull request is graded. In an interview, your thinking process IS the product."
+      },
+      {
+        "type": "heading",
+        "text": "Mistake 1: Coding Before Confirming the Contract"
+      },
+      {
+        "type": "paragraph",
+        "text": "The fastest way to burn twenty minutes is to start typing a loop before verifying what happens on empty inputs, duplicate keys, negative numbers, or integer overflow. Interviewers intentionally leave problem statements slightly underspecified to see whether you behave like an engineer who clarifies requirements before building."
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Restate the problem in one concise sentence and walk through a non-trivial example.",
+          "Ask three sharp boundary questions: input size constraints (which dictate target Big-O), mutability rules, and invalid/empty input behavior.",
+          "Propose a brute-force baseline first—even if you spend only 20 seconds on it—so you establish a correctness anchor."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "Mistake 2: Going Silent When You Hit Friction"
+      },
+      {
+        "type": "paragraph",
+        "text": "When people get stuck, their natural instinct is to go quiet and try to solve the entire puzzle privately in their head. To the interviewer on the other side of the screen, two minutes of silence looks identical to being completely lost—and worse, it prevents them from nudging you back on track."
+      },
+      {
+        "type": "callout",
+        "text": "Narrate your trade-offs out loud: 'A nested loop gives O(n²), which won't survive 10⁵ elements. If I trade O(n) space for a frequency map, I can bring lookups down to O(1).' Even if you stumble on syntax, your engineering judgment is unmistakable."
+      },
+      {
+        "type": "heading",
+        "text": "Mistake 3: Skipping the Dry Run"
+      },
+      {
+        "type": "paragraph",
+        "text": "Never say 'I think that works' and lean back. Trace your code line-by-line with a small edge case—like a single-element array or a cycle—updating variable values out loud. Catching your own off-by-one bug before the interviewer points it out turns a deduction into a green flag."
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "paragraph",
+        "text": "Treat live coding as a collaborative debugging session with a future teammate rather than an interrogation. When you structure your communication, even an incomplete solution demonstrates senior-level clarity."
+      }
+    ]
+  },
+  {
+    "title": "How Modern AI Engineering Interviews Actually Test You in 2026",
+    "slug": "how-ai-engineering-interviews-test-you",
+    "excerpt": "Prompting alone won't land an AI engineering role. Here is what hiring teams actually evaluate—from RAG failure modes and eval pipelines to latency budgets and structured outputs.",
+    "coverImage": "https://images.unsplash.com/photo-1675557570482-df9926f61d86?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Abstract visualization of neural network nodes and glowing connections",
+    "tags": ["AI Engineering", "LLM", "RAG", "Tech Trends", "System Design"],
+    "featured": true,
+    "status": "published",
+    "publishedAt": "2026-12-01T16:20:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Anyone can wire an API key into a chat wrapper in an afternoon. Because the barrier to building a flashy demo has dropped to near zero, engineering interviews for AI-integrated products have shifted sharply toward reliability, evaluation, and cost control."
+      },
+      {
+        "type": "heading",
+        "text": "1. Debugging Retrieval-Augmented Generation (RAG)"
+      },
+      {
+        "type": "paragraph",
+        "text": "Expect interviewers to give you a scenario where a RAG pipeline hallucinates or misses obvious facts—and ask how you diagnose whether the failure happened during ingestion, retrieval, or generation."
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Chunking & Context Loss: Fixed-size character splits often sever headings from tables. Know when to use semantic chunking, parent-document retrieval, or metadata filtering.",
+          "Hybrid Search & Reranking: Dense vector embeddings excel at conceptual similarity but struggle with exact product SKUs, error codes, or acronyms. Combining BM25 lexical search with a cross-encoder reranker solves most recall gaps.",
+          "Citation Grounding: Forcing the model to emit source chunk IDs alongside claims makes hallucinations auditable."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "2. Evals Over 'Vibe Checks'"
+      },
+      {
+        "type": "paragraph",
+        "text": "If you change a system prompt or swap a foundation model, how do you know quality didn't regress on 20% of edge cases? Senior candidates talk about golden datasets, deterministic assertions for JSON schemas, and LLM-as-a-judge rubrics calibrated against human labels."
+      },
+      {
+        "type": "code",
+        "code": "// Production AI systems enforce strict schema validation at the boundary\nimport { z } from 'zod';\n\nconst CandidateFeedbackSchema = z.object({\n  clarityScore: z.number().min(1).max(10),\n  detectedFillerWords: z.array(z.string()),\n  actionableNextStep: z.string().max(240),\n});"
+      },
+      {
+        "type": "heading",
+        "text": "3. Latency, Streaming, and Graceful Degradation"
+      },
+      {
+        "type": "paragraph",
+        "text": "Users abandon interfaces that stall for four seconds without feedback. Be ready to discuss Time-to-First-Token (TTFT), Server-Sent Events (SSE) for incremental streaming, semantic caching for repeated queries, and fallback routing when a primary model provider hits rate limits."
+      },
+      {
+        "type": "callout",
+        "text": "Key takeaway: Treat LLMs like unreliable, high-latency network dependencies—wrap them with strict schemas, timeouts, observability traces, and fallback paths."
+      }
+    ]
+  },
+  {
+    "title": "Database Indexing Explained: How B-Trees Turn Millions of Rows Into Milliseconds",
+    "slug": "database-indexing-explained-btrees-to-composite-keys",
+    "excerpt": "A practical deep dive into how database indexes work under the hood, why column order in composite indexes matters, and how to read EXPLAIN plans without guessing.",
+    "coverImage": "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Rows of illuminated server racks inside a modern data center",
+    "tags": ["Databases", "SQL", "Performance", "Backend Engineering"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-11-30T10:15:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Adding an index is the oldest performance trick in backend engineering—and blindly adding indexes to every column is one of the fastest ways to degrade write throughput. Understanding what an index physically looks like on disk turns query tuning from guesswork into engineering."
+      },
+      {
+        "type": "heading",
+        "text": "Full Table Scan vs. B-Tree Lookup"
+      },
+      {
+        "type": "paragraph",
+        "text": "Without an index, finding a user by email forces the database engine to read every data page from disk sequentially—an O(N) operation. A B-Tree (Balanced Tree) index maintains sorted keys across shallow, wide tree nodes. Even with 100 million rows, a B-Tree typically requires only 3 to 4 page reads to locate the exact row pointer."
+      },
+      {
+        "type": "subheading",
+        "text": "The Leftmost Prefix Rule in Composite Indexes"
+      },
+      {
+        "type": "paragraph",
+        "text": "Suppose you create a composite index on (tenant_id, status, created_at). Think of it like a phone book sorted first by last name, then by first name:"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "WHERE tenant_id = 42 AND status = 'active' -> Uses the index efficiently.",
+          "WHERE tenant_id = 42 ORDER BY created_at DESC -> Uses tenant_id to narrow the range, though sorting may still require extra work since status was skipped.",
+          "WHERE status = 'active' -> Cannot use the B-Tree efficiently because tenant_id is missing from the leftmost position."
+        ]
+      },
+      {
+        "type": "callout",
+        "text": "Rule of thumb: Place high-selectivity equality filters first in composite indexes, and range or sort columns (> , < , BETWEEN, ORDER BY) last."
+      },
+      {
+        "type": "heading",
+        "text": "When Indexes Hurt More Than They Help"
+      },
+      {
+        "type": "paragraph",
+        "text": "Every INSERT, UPDATE, or DELETE on an indexed column must update both the table heap and every affected B-Tree—sometimes triggering page splits. Furthermore, indexing low-cardinality columns like a boolean is_deleted flag rarely beats a sequential scan unless implemented as a partial index."
+      },
+      {
+        "type": "code",
+        "code": "-- Partial index: fast lookups for active jobs without indexing millions of completed rows\nCREATE INDEX idx_jobs_pending_created \nON background_jobs (created_at) \nWHERE status = 'pending';"
+      }
+    ]
+  },
+  {
+    "title": "From Side Project to Production: 6 Engineering Habits That Impress Recruiters",
+    "slug": "from-side-project-to-production-engineering-habits",
+    "excerpt": "Most student and developer portfolios look identical. Here is how to upgrade your flagship project with real observability, validation, and architectural clarity that stands out in interviews.",
+    "coverImage": "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Open laptop on a desk running a web application development environment",
+    "tags": ["Career", "Full Stack", "Portfolio", "Software Craft"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-11-27T09:30:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Recruiters and engineering managers spend less than ninety seconds scanning a GitHub repository or live demo link. When every resume lists a CRUD clone with the same default UI components, demonstrating production habits immediately sets your work apart."
+      },
+      {
+        "type": "heading",
+        "text": "1. Validate Every Boundary Strictly"
+      },
+      {
+        "type": "paragraph",
+        "text": "Never trust client payloads. Enforcing runtime schema validation on API routes and environment variables prevents silent crashes and proves you think defensively about malformed requests."
+      },
+      {
+        "type": "heading",
+        "text": "2. Handle Async Failure States Gracefully"
+      },
+      {
+        "type": "paragraph",
+        "text": "A toy app works when the Wi-Fi is fast and the API returns 200 OK. A production-grade app renders skeleton loaders, disables duplicate submit clicks, surfaces actionable error states, and handles expired auth tokens cleanly."
+      },
+      {
+        "type": "heading",
+        "text": "3. Write an Architectural README"
+      },
+      {
+        "type": "paragraph",
+        "text": "Skip the generic installation boilerplate at the top of your README. Lead with what problem the system solves, a clean architecture diagram showing how data flows between services, and two or three concrete engineering trade-offs you made while building it."
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "Why did you choose your database schema or caching strategy?",
+          "How did you handle authentication, rate limiting, or background jobs?",
+          "What bottleneck broke first when you tested with realistic data—and how did you fix it?"
+        ]
+      },
+      {
+        "type": "quote",
+        "text": "One deeply engineered project with real users, error handling, and documented trade-offs outweighs five unfinished tutorial clones."
+      }
+    ]
+  },
+  {
+    "title": "Clean Code Isn't Clever Code: Writing Functions Your Future Self Can Debug at 2 AM",
+    "slug": "clean-code-isnt-clever-code-practical-principles",
+    "excerpt": "Readable software isn't built with one-line abstractions or rigid dogma. Learn the practical habits—guard clauses, explicit naming, and flat control flow—that keep codebases maintainable.",
+    "coverImage": "https://images.unsplash.com/photo-1504639725590-34d0984388bd?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Eyeglasses resting in front of a screen displaying colorful syntax-highlighted code",
+    "tags": ["Clean Code", "Best Practices", "Refactoring", "Software Engineering"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-11-24T15:00:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Junior developers often equate sophistication with compression—packing three ternary operators and a chained reduce call onto a single line. Senior developers optimize for the opposite: minimizing the mental stack required to read a function six months later."
+      },
+      {
+        "type": "heading",
+        "text": "Flatten Deep Nesting with Guard Clauses"
+      },
+      {
+        "type": "paragraph",
+        "text": "Deeply nested if-else blocks force readers to hold multiple conditions in working memory at once. Return early on invalid states so the happy path sits cleanly at the left margin."
+      },
+      {
+        "type": "code",
+        "code": "// Before: arrow-shaped nesting\nfunction publishArticle(article, user) {\n  if (user && user.isVerified) {\n    if (article && article.content.length > 0) {\n      return saveAndNotify(article);\n    }\n  }\n  return null;\n}\n\n// After: flat guard clauses\nfunction publishArticle(article, user) {\n  if (!user?.isVerified) return null;\n  if (!article?.content.length) return null;\n\n  return saveAndNotify(article);\n}"
+      },
+      {
+        "type": "heading",
+        "text": "Prefer Duplication Over the Wrong Abstraction"
+      },
+      {
+        "type": "paragraph",
+        "text": "When two features look superficially similar, forcing them into a shared helper packed with boolean flags (isAdminMode, skipEmail, useLegacyFormat) creates tight coupling. Let patterns repeat two or three times until the true shared boundary becomes obvious."
+      },
+      {
+        "type": "callout",
+        "text": "Debugging is twice as hard as writing the code in the first place. If you write code as cleverly as possible, you are—by definition—not smart enough to debug it."
+      }
+    ]
+  },
+  {
+    "title": "The First 90 Days as a Software Engineer: How to Ramp Up Fast Without Burning Out",
+    "slug": "first-90-days-as-a-software-engineer-ramp-up-guide",
+    "excerpt": "Landing the offer is only half the journey. Use this 30-60-90 day playbook to navigate unfamiliar codebases, ask high-leverage questions, and build trust with your engineering team.",
+    "coverImage": "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Two software engineers discussing code together at a modern office desk",
+    "tags": ["Career", "Onboarding", "New Grad", "Engineering Culture"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-11-21T12:00:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Joining your first engineering team can feel like stepping onto a moving train. Repositories span hundreds of thousands of lines, deployment pipelines have unwritten rules, and everyone speaks in internal acronyms. Nobody expects you to know everything on week one—they expect you to learn systematically."
+      },
+      {
+        "type": "heading",
+        "text": "Days 1–30: Map the System and Ship a Small Fix"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "Get your local environment running and document every undocumented setup step you hit—updating the onboarding doc is an instant contribution.",
+          "Trace one real user request end-to-end: from frontend click to API gateway, service layer, database query, and logs.",
+          "Ship a low-risk pull request in your first week so you learn the team's code review, testing, and CI/CD workflow early."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "Days 31–60: Master the 15-Minute Rule for Questions"
+      },
+      {
+        "type": "paragraph",
+        "text": "Getting stuck for two days without asking for help slows the whole team down. Asking after 10 seconds interrupts teammates unnecessarily. Spend 15 to 20 focused minutes investigating—check git blame, search logs, read tests—and if you're still blocked, ask a structured question showing what you already tried."
+      },
+      {
+        "type": "heading",
+        "text": "Days 61–90: Own a Feature End-to-End"
+      },
+      {
+        "type": "paragraph",
+        "text": "By month three, aim to take a medium-sized task from design doc to production monitoring. Volunteer to review teammates' pull requests—even asking clarifying questions as a newcomer often exposes hidden assumptions in the code."
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "paragraph",
+        "text": "Keep a simple weekly 'brag document' listing the bugs you solved, PRs you shipped, and architecture decisions you contributed to. Six months later, that log becomes gold for performance reviews and future interviews."
+      }
+    ]
+  },
+  {
+    "title": "Async JavaScript & Node.js Traps That Trip Up Engineers in Interviews and Prod",
+    "slug": "async-javascript-nodejs-traps-interviews-production",
+    "excerpt": "From unhandled promise rejections and blocking the event loop to sequential await waterfalls—learn the async pitfalls interviewers love asking about and how to fix them.",
+    "coverImage": "https://images.unsplash.com/photo-1555949963-aa79dcee981c?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Close-up of software code on a computer display",
+    "tags": ["Node.js", "JavaScript", "Async", "Backend Interviews"],
+    "featured": true,
+    "status": "published",
+    "publishedAt": "2026-12-02T17:00:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "JavaScript's single-threaded event loop makes I/O-heavy web servers clean to write, until an accidental synchronous bottleneck or swallowed promise stalls requests across the entire process. Interviewers test async mastery because production incidents in Node.js almost always trace back to concurrency or error handling."
+      },
+      {
+        "type": "heading",
+        "text": "1. Accidental Sequential Awaits (The Waterfall Bug)"
+      },
+      {
+        "type": "paragraph",
+        "text": "Awaiting independent promises one after another multiplies latency unnecessarily. If fetching a user profile takes 120ms and fetching their recent attempts takes 150ms, sequential awaits cost 270ms instead of ~150ms."
+      },
+      {
+        "type": "code",
+        "code": "// Slower: sequential awaits when calls are independent\nconst profile = await fetchUserProfile(userId);\nconst history = await fetchInterviewHistory(userId);\n\n// Faster: run independent I/O concurrently\nconst [profile, history] = await Promise.all([\n  fetchUserProfile(userId),\n  fetchInterviewHistory(userId),\n]);"
+      },
+      {
+        "type": "heading",
+        "text": "2. Blocking the Event Loop With CPU Work"
+      },
+      {
+        "type": "paragraph",
+        "text": "A single Node.js worker runs your JavaScript on one main thread. Heavy JSON parsing on multi-megabyte payloads, tight loops, or complex sorting blocks incoming health checks and API requests for everyone else. Offload CPU-heavy tasks to worker threads or background jobs."
+      },
+      {
+        "type": "heading",
+        "text": "3. Swallowing Errors Inside Async Loops"
+      },
+      {
+        "type": "paragraph",
+        "text": "Passing an async callback to Array.prototype.forEach does not await each iteration and can leave rejections detached from outer try/catch blocks. Use for...of with await when sequential execution is intentional, or Promise.allSettled when batching independent tasks so one failure doesn't drop the entire batch."
+      },
+      {
+        "type": "callout",
+        "text": "Interview check: Always know the difference between Promise.all (fail-fast) and Promise.allSettled (inspect every fulfilled or rejected result individually)."
+      }
+    ]
+  },
+  {
+    "title": "Authentication & Session Security: JWTs, Cookies, OAuth, and Common Mistakes",
+    "slug": "authentication-session-security-jwt-cookies-oauth",
+    "excerpt": "A practical guide to designing secure login flows—covering HttpOnly cookies vs. localStorage, token rotation, OAuth callbacks, and how to prevent auth bypasses.",
+    "coverImage": "https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Security padlock icon concept on a modern digital interface",
+    "tags": ["Security", "Authentication", "JWT", "Web Architecture"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-12-01T19:10:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Authentication sounds straightforward until you have to decide where tokens live, how long sessions last, and how to log a user out immediately after a password reset or stolen token. Security questions show up frequently in full-stack and backend interviews because small oversights create high-severity vulnerabilities."
+      },
+      {
+        "type": "heading",
+        "text": "Where Should Auth Tokens Live?"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "HttpOnly, Secure cookies: Inaccessible to client-side JavaScript (document.cookie), which protects session/auth cookies from XSS token theft; pair with SameSite attributes to mitigate CSRF.",
+          "localStorage: Readable by any script running in the page origin—meaning a single Cross-Site Scripting (XSS) flaw can exfiltrate bearer tokens silently."
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "Short-Lived Access Tokens + Refresh Rotation"
+      },
+      {
+        "type": "paragraph",
+        "text": "Because stateless JWTs remain valid until expiration unless you maintain a revocation list, keep access token lifetimes short and use refresh tokens to issue new pairs—rotating refresh tokens and invalidating reuse chains if a revoked token is replayed."
+      },
+      {
+        "type": "heading",
+        "text": "OAuth & Authorization Checks"
+      },
+      {
+        "type": "paragraph",
+        "text": "Authentication proves who the user is; authorization checks whether that user is allowed to access a specific resource. Always verify ownership or role permissions on every read, update, and delete endpoint—never rely solely on hiding buttons in the frontend UI."
+      },
+      {
+        "type": "callout",
+        "text": "Production checklist: Enforce HTTPS everywhere, hash passwords with a slow adaptive algorithm (like bcrypt or Argon2), and validate ownership on every user-scoped query."
+      }
+    ]
+  },
+  {
+    "title": "How to Stop Fearing Dynamic Programming: A Step-by-Step Mental Model",
+    "slug": "how-to-stop-fearing-dynamic-programming-mental-model",
+    "excerpt": "Dynamic programming clicks once you separate state definition from transitions. Learn a calm four-step workflow for tackling DP problems without guessing formulas.",
+    "coverImage": "https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Geometric grid pattern representing structured problem solving",
+    "tags": ["Dynamic Programming", "Algorithms", "DSA", "Problem Solving"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-11-29T13:00:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Dynamic programming has a reputation as the boss level of coding interviews. Most struggle with it because they try to jump straight to a bottom-up tabulation loop before clearly defining what a single state represents."
+      },
+      {
+        "type": "heading",
+        "text": "Step 1: Define the State in Plain Words"
+      },
+      {
+        "type": "paragraph",
+        "text": "Write down a crisp sentence for your DP function or table entry—for example: 'dp[i] is the minimum cost to reach step i' or 'dp[i][j] is the longest common subsequence length for prefixes of length i and j.' If you cannot state the exact meaning of a state, the transition will stay fuzzy."
+      },
+      {
+        "type": "heading",
+        "text": "Step 2: Write the Choice / Transition"
+      },
+      {
+        "type": "paragraph",
+        "text": "Ask what decision you make at the current step and how it reduces the problem to smaller subproblems—such as taking vs. skipping an item, or picking the best predecessor state."
+      },
+      {
+        "type": "heading",
+        "text": "Step 3: Identify Base Cases & Impossible States"
+      },
+      {
+        "type": "paragraph",
+        "text": "Pin down index boundaries (like empty arrays or zero remaining capacity) and decide what value represents an unreachable or invalid path (such as Infinity for minimization or -Infinity for maximization) so invalid branches don't win by accident."
+      },
+      {
+        "type": "heading",
+        "text": "Step 4: Memoize First, Optimize Space Second"
+      },
+      {
+        "type": "paragraph",
+        "text": "In a 45-minute interview, top-down recursion with memoization is often faster to write and easier to verify than bottom-up tables. Only compress space (for instance, from a 2D table to a 1D row) once your core logic is solid."
+      },
+      {
+        "type": "quote",
+        "text": "Dynamic programming is just recursion with memory—and discipline about what each state means."
+      }
+    ]
+  },
+  {
+    "title": "A Field Guide to Debugging Bugs Fast Without Guessing",
+    "slug": "field-guide-to-debugging-bugs-fast-without-guessing",
+    "excerpt": "Randomly changing lines of code until something works wastes hours. Use hypothesis-driven debugging, minimal reproductions, and boundary checks to isolate root causes quickly.",
+    "coverImage": "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Macro view of a circuit board and electronic components",
+    "tags": ["Debugging", "Engineering Craft", "Productivity", "Software Development"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-11-26T16:45:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Every developer has spent two hours tweaking code randomly only to realize the real issue was an uninitialized variable, a stale cache, or a wrong environment flag. Fast debuggers treat bug hunting like scientific experimentation."
+      },
+      {
+        "type": "list",
+        "ordered": true,
+        "items": [
+          "Reproduce deterministically first: Capture the exact input, state, or sequence of actions that triggers the failure before changing anything.",
+          "State one falsifiable hypothesis: Name what you expect to observe if your theory is right versus if it is wrong.",
+          "Bisect the boundary: Narrow down whether the bad data enters at the client, API route, service layer, database query, or serialization step.",
+          "Change one variable at a time: Keep edits minimal and revert dead-end experiments so your diff stays clean."
+        ]
+      },
+      {
+        "type": "callout",
+        "text": "Golden rule: When a bug surprises you, check your assumptions about inputs, types, and state transitions first—90% of 'impossible' bugs hide at a boundary."
+      }
+    ]
+  },
+  {
+    "title": "How to Talk About Your Projects in Interviews So Recruiters Lean In",
+    "slug": "how-to-talk-about-your-projects-in-interviews",
+    "excerpt": "Turn your projects from a list of buzzwords into a compelling engineering narrative by highlighting problem stakes, architecture decisions, real metrics, and lessons learned.",
+    "coverImage": "https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1800&q=85",
+    "coverImageAlt": "Focused team members reviewing a laptop screen together in a studio",
+    "tags": ["Career", "Interviews", "Projects", "Job Search"],
+    "featured": false,
+    "status": "published",
+    "publishedAt": "2026-11-23T11:00:00.000Z",
+    "content": [
+      {
+        "type": "paragraph",
+        "text": "Reciting a laundry list of frameworks—'I used React, Node, MongoDB, and Tailwind to build X'—rarely makes an interviewer curious. Great project walkthroughs sound like short engineering case studies: why the problem mattered, how you shaped the system, what broke along the way, and what you improved."
+      },
+      {
+        "type": "heading",
+        "text": "The 90-Second Project Pitch"
+      },
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          "The Problem & User: Who needed this, and what was painful about the status quo?",
+          "Your Architecture & Key Choice: What core components you built and why you picked your approach over a simpler alternative.",
+          "A Real Challenge Solved: One concrete technical hurdle—such as query performance, auth edge cases, async workflows, or UI state—and how you verified the fix.",
+          "Impact & Next Step: Concrete usage, latency/reliability gains, or what you would improve next."
+        ]
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "paragraph",
+        "text": "Be ready to zoom into any layer of your own project. If you list a tool, database, or protocol on your resume or in your pitch, make sure you can explain how it behaves under failure."
+      }
+    ]
   }
 ]

@@ -8,6 +8,11 @@ import jwt from "jsonwebtoken";
 import { authLogger } from "../utils/logger.js";
 import { mailSender } from "../config/email.js";
 import otpEmailTemplate from "../utils/otpEmailTemplate.js";
+import {
+  calculateAge,
+  getMinimumUserAge,
+  parseDateOfBirth,
+} from "../utils/ageVerification.js";
 dotenv.config();
 
 const sendVerificationEmail = (email, otp) =>
@@ -174,6 +179,68 @@ export const verifyOTP = async (req, res) => {
   }
 };
 
+export const getAgePolicy = (_req, res) => {
+  try {
+    return res.json({
+      success: true,
+      minimumAge: getMinimumUserAge(),
+    });
+  } catch (error) {
+    console.error("Age policy configuration error:", error);
+    return res.status(503).json({
+      success: false,
+      message: "Age verification is temporarily unavailable.",
+    });
+  }
+};
+
+export const verifyAccountAge = async (req, res) => {
+  try {
+    const dateOfBirth = parseDateOfBirth(req.body?.dateOfBirth);
+    const minimumAge = getMinimumUserAge();
+    const age = dateOfBirth ? calculateAge(dateOfBirth) : null;
+
+    if (age === null) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid date of birth.",
+      });
+    }
+
+    if (age < minimumAge) {
+      return res.status(403).json({
+        success: false,
+        code: "MINIMUM_AGE_NOT_MET",
+        message: `You must be at least ${minimumAge} years old to use Intervyo.`,
+      });
+    }
+
+    const user = await User.findById(req.user.id).select("+dateOfBirth");
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Account not found. Please sign in again.",
+      });
+    }
+
+    user.dateOfBirth = dateOfBirth;
+    user.ageVerifiedAt = new Date();
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: "Age verified successfully.",
+      ageVerifiedAt: user.ageVerifiedAt,
+    });
+  } catch (error) {
+    console.error("Age verification error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Could not verify your age. Please try again.",
+    });
+  }
+};
+
 // Register with OTP verification and auto profile creation
 // export const register = async (req, res) => {
 //   try {
@@ -277,13 +344,32 @@ export const register = async (req, res) => {
       profilePicture,
       profile: profileData,
       discoverySource,
+      dateOfBirth: rawDateOfBirth,
     } = req.body;
     const email = normalizeEmail(req.body.email);
+    const dateOfBirth = parseDateOfBirth(rawDateOfBirth);
+    const minimumAge = getMinimumUserAge();
+    const age = dateOfBirth ? calculateAge(dateOfBirth) : null;
 
     if (!name || !email || !password || !otp) {
       return res.status(400).json({
         success: false,
         message: "All fields are required",
+      });
+    }
+
+    if (age === null) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid date of birth is required.",
+      });
+    }
+
+    if (age < minimumAge) {
+      return res.status(403).json({
+        success: false,
+        code: "MINIMUM_AGE_NOT_MET",
+        message: `You must be at least ${minimumAge} years old to create an account.`,
       });
     }
 
@@ -337,6 +423,8 @@ export const register = async (req, res) => {
       password,
       authProvider: "local",
       isVerified: true,
+      dateOfBirth,
+      ageVerifiedAt: new Date(),
       profilePicture: finalProfilePicture,
       discoverySource: discoverySource?.trim() || undefined,
     });

@@ -18,7 +18,8 @@ const sections = [
         <ul>
           <li>
             <strong>Personal Information:</strong> Name, email address, profile
-            details, and authentication credentials.
+            details, date of birth for age eligibility, and authentication
+            credentials.
           </li>
           <li>
             <strong>Interview Data:</strong> Responses, transcripts, audio/video
@@ -52,6 +53,7 @@ const sections = [
           <li>Generating performance analytics and improvement insights</li>
           <li>Improving model accuracy and user experience</li>
           <li>Managing subscriptions, authentication, and security</li>
+          <li>Verifying age eligibility and preventing underage access</li>
           <li>Communicating updates, alerts, and support responses</li>
         </ul>
       </>
@@ -94,7 +96,10 @@ const sections = [
       <p>
         We retain your data only for as long as necessary to provide services,
         comply with legal obligations, resolve disputes, and enforce policies.
-        You may request deletion of your data at any time.
+        If you delete your account, we remove or anonymize personal data where
+        permitted. Transaction records may be retained for the period required
+        by law, with identifiers unlinked where permitted. You may request
+        account deletion in Account Settings.
       </p>
     ),
   },
@@ -148,8 +153,9 @@ const sections = [
     title: "Children's Privacy",
     content: (
       <p>
-        Intervyo is not intended for children under the age of 13. We do not
-        knowingly collect personal information from minors.
+        Intervyo is intended for people who meet the minimum age requirement
+        shown during registration. We do not knowingly provide accounts to
+        people below that age.
       </p>
     ),
   },

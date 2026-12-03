@@ -25,6 +25,14 @@ const userSchema = new mongoose.Schema({
     required: true,
     trim: true,
   },
+  dateOfBirth: {
+    type: Date,
+    select: false,
+  },
+  ageVerifiedAt: {
+    type: Date,
+    default: null,
+  },
   profilePicture: {
     type: String,
     default: null,

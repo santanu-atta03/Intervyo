@@ -754,7 +754,7 @@ export default function LandingPage() {
                 </Link>
 
                 <Link
-                  to="/interview-setup"
+                  to="/register"
                   className="char-btn flex flex-row items-center gap-1.5 rounded-full bg-[#171717] px-3 py-2.5 text-[15px] font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#333333] active:scale-[0.97] sm:px-7 sm:py-3 sm:text-[15px]"
                 >
                   <span className="inline-flex">

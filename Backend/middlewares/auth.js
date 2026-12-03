@@ -1,46 +1,110 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.model.js";
+import { calculateAge, getMinimumUserAge } from "../utils/ageVerification.js";
 
-export const authenticate = async (req, res, next) => {
+async function loadAuthenticatedUser(req, res, next) {
+  const authHeader = req.headers.authorization || "";
+  if (!authHeader.startsWith("Bearer ")) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return null;
+  }
+
+  let decoded;
   try {
-    const authHeader = req.headers.authorization || "";
-    if (!authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "Authentication required",
-      });
-    }
-
-    const token = authHeader.replace("Bearer ", "");
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = { id: decoded.id, email: decoded.email };
-    next();
-  } catch (error) {
+    decoded = jwt.verify(authHeader.slice(7), process.env.JWT_SECRET);
+  } catch {
     res.status(401).json({
       success: false,
       message: "Invalid or expired token",
     });
+    return null;
   }
+
+  try {
+    const user = await User.findById(decoded.id).select(
+      "-password -resetPasswordToken -resetPasswordExpire +dateOfBirth",
+    );
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "Account not found",
+      });
+      return null;
+    }
+
+    return user;
+  } catch (error) {
+    next(error);
+    return null;
+  }
+}
+
+function requireVerifiedAge(user, res) {
+  const minimumAge = getMinimumUserAge();
+  const age = calculateAge(user.dateOfBirth);
+
+  if (!user.ageVerifiedAt || age === null) {
+    res.status(403).json({
+      success: false,
+      code: "AGE_VERIFICATION_REQUIRED",
+      message: "Please verify your age before continuing.",
+    });
+    return false;
+  }
+
+  if (age < minimumAge) {
+    res.status(403).json({
+      success: false,
+      code: "MINIMUM_AGE_NOT_MET",
+      message: `You must be at least ${minimumAge} years old to use Intervyo.`,
+    });
+    return false;
+  }
+
+  return true;
+}
+
+export const authenticateIdentity = async (req, res, next) => {
+  const user = await loadAuthenticatedUser(req, res, next);
+  if (!user) return;
+
+  req.authenticatedUser = user;
+  req.user = { id: user._id.toString(), email: user.email };
+  next();
+};
+
+export const authenticate = async (req, res, next) => {
+  const user = await loadAuthenticatedUser(req, res, next);
+  if (!user) return;
+
+  try {
+    if (!requireVerifiedAge(user, res)) return;
+  } catch (error) {
+    next(error);
+    return;
+  }
+
+  req.user = { id: user._id.toString(), email: user.email };
+  next();
 };
 
 export const protect = async (req, res, next) => {
+  const user = await loadAuthenticatedUser(req, res, next);
+  if (!user) return;
+
   try {
-    const authHeader = req.headers.authorization || "";
-    if (!authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ message: "Authentication required" });
-    }
-
-    const token = authHeader.replace("Bearer ", "");
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    const user = await User.findById(decoded.id).select("-password");
-    if (!user) {
-      return res.status(401).json({ message: "User not found" });
-    }
-
-    req.user = user;
-    next();
-  } catch (err) {
-    return res.status(401).json({ message: "Invalid or expired token" });
+    if (!requireVerifiedAge(user, res)) return;
+  } catch (error) {
+    next(error);
+    return;
   }
+
+  const safeUser = user.toObject();
+  delete safeUser.dateOfBirth;
+  safeUser.id = user._id.toString();
+  req.user = safeUser;
+  next();
 };

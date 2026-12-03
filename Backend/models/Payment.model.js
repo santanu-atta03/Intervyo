@@ -5,7 +5,10 @@ const paymentSchema = new mongoose.Schema(
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true,
+      required: function () {
+        return !this.anonymizedAt;
+      },
+      default: null,
       index: true,
     },
     orderId: {
@@ -48,6 +51,11 @@ const paymentSchema = new mongoose.Schema(
     accessStart: Date,
     accessEnd: Date,
     paidAt: Date,
+    anonymizedAt: Date,
+    retentionExpiresAt: {
+      type: Date,
+      expires: 0,
+    },
   },
   { timestamps: true },
 );
