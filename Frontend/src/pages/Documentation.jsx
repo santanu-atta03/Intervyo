@@ -132,7 +132,8 @@ const guides = [
   {
     id: "feedback",
     number: "04",
-    category: "Improve",
+    title: "Turn feedback into a focused next step",
+    category: "Interpret feedback",
     summary:
       "Use interview feedback as a clear next step, not just a score to glance at.",
     accent: "lime",
@@ -159,7 +160,8 @@ const guides = [
   {
     id: "progress",
     number: "05",
-    category: "Improve",
+    title: "Track progress across practice sessions",
+    category: "Track progress",
     summary:
       "Use your analytics to notice patterns, celebrate improvements, and plan what to practice next.",
     accent: "blue",
@@ -279,8 +281,8 @@ export default function Documentation() {
   return (
     <main className="documentation-page">
       <SEO
-        title="Documentation | Intervyo"
-        description="Learn how to get started with Intervyo, practice interviews, understand AI feedback, and make progress with focused guides."
+        title="Intervyo Help Center"
+        description="Learn how to set up practice, use interview sessions, understand AI feedback, and make progress with Intervyo guides."
         canonical="/docs"
       />
 
@@ -311,9 +313,9 @@ export default function Documentation() {
 
         <div className="documentation-hero__content">
           <h1>
-            Practice with
+            Intervyo interview practice
             <br />
-            <em>purpose.</em>
+            <em>documentation.</em>
           </h1>
 
           <p className="documentation-hero__summary">
@@ -439,7 +441,7 @@ export default function Documentation() {
 
         <div className="documentation-content">
           {visibleGuides.length > 0 ? (
-            visibleGuides.map((guide, index) => {
+            visibleGuides.map((guide) => {
               const Icon = guideIcons[guide.id] || Sparkles;
 
               return (

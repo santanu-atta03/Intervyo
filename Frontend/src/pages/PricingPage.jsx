@@ -248,8 +248,8 @@ export default function PricingPage() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#191A1C] text-[#E8E3D8] nk-root">
       <SEO
-        title="Pricing Plans"
-        description="Choose the perfect plan for your interview success. Start free with 3 monthly interviews or upgrade to Pro for 25 monthly interviews, advanced analytics, and 50+ tech roles."
+        title="AI Interview Practice Pricing"
+        description="Compare Intervyo plans, included practice features, feedback, and payment terms to choose the right interview-preparation option."
         canonical="/pricing"
       />
       <Navbar tone="dark" />

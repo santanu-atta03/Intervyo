@@ -13,7 +13,7 @@ const jobs = [
         description: "Join our team to build the future of AI interview preparation.",
         requirements: ["React", "Tailwind CSS", "Node.js"],
         salaryRange: "$80k - $120k",
-        applicationUrl: "https://intervyo.xyz/careers/frontend",
+        applicationUrl: "https://intervyo.tech/careers/frontend",
         isActive: true
     },
     {
@@ -24,7 +24,7 @@ const jobs = [
         description: "Develop cutting-edge LLM integrations for mock interviews.",
         requirements: ["Python", "PyTorch", "LLM experience"],
         salaryRange: "$100k - $160k",
-        applicationUrl: "https://intervyo.xyz/careers/ai-research",
+        applicationUrl: "https://intervyo.tech/careers/ai-research",
         isActive: true
     },
     {
@@ -35,7 +35,7 @@ const jobs = [
         description: "Help us create stunning user experiences for our platform.",
         requirements: ["Figma", "Design Systems", "Prototyping"],
         salaryRange: "$50/hr - $80/hr",
-        applicationUrl: "https://intervyo.xyz/careers/designer",
+        applicationUrl: "https://intervyo.tech/careers/designer",
         isActive: true
     }
 ];

@@ -583,8 +583,8 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-[#0A0D12] text-[#F3F4F6] font-sans antialiased selection:bg-white selection:text-black">
       <SEO
-        title="Intervyo | Autonomous AI Interview & Career Growth Platform"
-        description="Your interview prep should be working harder than you are. Intervyo is the autonomous platform that turns your prep into an unfair career advantage."
+        title="AI Mock Interviews & Interview Practice"
+        description="Practice technical and behavioral interviews with AI, get structured feedback, and build confidence with focused practice on Intervyo."
         canonical="/"
       />
 
@@ -881,7 +881,7 @@ export default function LandingPage() {
           {/* Hero Content Center */}
           <div className="relative z-10 max-w-[1100px] px-4 flex flex-col items-center">
             <h1 className="w-full font-heading font-bold uppercase leading-[0.86] tracking-wide text-balance text-[56px] sm:text-[84px] md:text-[110px] lg:text-[132px] text-white">
-              Your interview prep should be working harder than you are.
+              Practice AI interviews. Build real confidence.
             </h1>
 
             <p className="mt-8 max-w-md text-base sm:text-lg text-zinc-300 leading-relaxed font-normal">

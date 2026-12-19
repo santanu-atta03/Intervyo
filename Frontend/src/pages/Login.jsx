@@ -126,7 +126,7 @@ export default function Login() {
       <SEO
         title="Login – Intervyo"
         description="Login to Intervyo and continue practicing AI-powered mock interviews."
-        url="https://intervyo.xyz/login"
+        url="https://intervyo.tech/login"
       />
 
       <style>{`

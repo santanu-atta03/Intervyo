@@ -3,7 +3,7 @@
 ## Base URL
 ```
 Development: http://localhost:5000/api
-Production: https://intervyo.xyz/api
+Production: https://intervyo.tech/api
 ```
 
 ## Authentication
@@ -817,5 +817,5 @@ Subscribe to events:
 
 For API support, contact:
 - Email: support@intervyo.xyz
-- Documentation: https://intervyo.xyz/docs
+- Documentation: https://intervyo.tech/docs
 - GitHub Issues: https://github.com/santanu-atta03/Intervyo/issues

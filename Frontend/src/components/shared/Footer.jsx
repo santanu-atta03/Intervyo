@@ -47,9 +47,9 @@ export default function Footer() {
             {/* Left Column: Logo, Description & Social Icons */}
             <div className="lg:col-span-5 flex flex-col justify-between">
               <div>
-                <Link to="/" className="inline-flex items-center">
+                <a to="/" className="inline-flex items-center">
                   <BrandLogo className="text-2xl" />
-                </Link>
+                </a>
 
                 <p className="mt-5 text-sm text-neutral-600 dark:text-neutral-400 max-w-sm leading-relaxed font-sans">
                   Intervyo empowers engineers and professionals to master high-stakes technical interviews — turning raw preparation into clear, offer-winning confidence and real career breakthroughs.
@@ -67,7 +67,7 @@ export default function Footer() {
                 >
                   <XIcon className="size-4" />
                 </a>
-                <Link
+                <a
                   href="https://instagram.com/santanu.stoic"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -75,8 +75,8 @@ export default function Footer() {
                   className="text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white transition-colors"
                 >
                   <InstagramIcon className="size-4" />
-                </Link>
-                <Link
+                </a>
+                <a
                   href="https://www.linkedin.com/in/santanu-atta-139820363"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -84,16 +84,16 @@ export default function Footer() {
                   className="text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white transition-colors"
                 >
                   <Linkedin className="size-4" />
-                </Link>
-                <Link
-                  href="https://github.com/santanu-atta03"
+                </a>
+                <a
+                  href="https://github.com/santanu-atta03/Intervyo"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub"
                   className="text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white transition-colors"
                 >
                   <Github className="size-4" />
-                </Link>
+                </a>
               </div>
             </div>
 
@@ -107,8 +107,8 @@ export default function Footer() {
                 </h4>
                 <ul className="space-y-3 text-sm text-neutral-600 dark:text-neutral-400">
                   <li>
-                    <Link to="/interview-setup" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
-                      Features
+                    <Link to="/faq" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                      How It Works
                     </Link>
                   </li>
                   <li>
@@ -117,13 +117,13 @@ export default function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/practice-lab" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
-                      Integrations
+                    <Link to="/docs" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                      Practice Guides
                     </Link>
                   </li>
                   <li>
                     <Link to="/blog" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
-                      Changelog
+                      Blog Updates
                     </Link>
                   </li>
                 </ul>
@@ -141,8 +141,8 @@ export default function Footer() {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/learning-hub" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
-                      Tutorials
+                    <Link to="/docs" className="hover:text-neutral-900 dark:hover:text-white transition-colors">
+                      Guides
                     </Link>
                   </li>
                   <li>

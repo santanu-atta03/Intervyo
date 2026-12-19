@@ -9,9 +9,9 @@ Intervyo is an advanced AI-powered mock interview and technical practice platfor
 - **Detailed Analytics**: Comprehensive scoring reports on communication clarity, technical depth, and pacing.
 
 ## Public Resources & Documentation
-- [Homepage](https://intervyo.xyz/)
-- [Pricing Plans](https://intervyo.xyz/pricing)
-- [FAQ](https://intervyo.xyz/faq)
-- [Blog & Guides](https://intervyo.xyz/blog)
-- [About Us](https://intervyo.xyz/about)
-- [Contact Support](https://intervyo.xyz/contact)
+- [Homepage](https://intervyo.tech/)
+- [Pricing Plans](https://intervyo.tech/pricing)
+- [FAQ](https://intervyo.tech/faq)
+- [Blog & Guides](https://intervyo.tech/blog)
+- [About Us](https://intervyo.tech/about)
+- [Contact Support](https://intervyo.tech/contact)

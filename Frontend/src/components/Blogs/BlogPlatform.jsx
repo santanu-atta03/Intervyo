@@ -18,6 +18,7 @@ import BrandLogo from "../shared/BrandLogo";
 import { IntervyoLoader } from "../Loader/Loader";
 import { blogService } from "../../services/operations/blogAPI";
 import { BASE_URL } from "../../services/apis";
+import { LEGACY_BLOG_ARTICLES } from "../../data/legacyBlogArticles";
 const API_URL = BASE_URL;
 
 const BLOG_CSS = `
@@ -1445,7 +1446,6 @@ const blogTheme = theme === "dark" ? "dark" : "light";
       setBlogs(Array.isArray(data.blogs) ? data.blogs : []);
       setTotalPages(data.pagination?.pages || 1);
     } catch (error) {
-      console.error("Error fetching blogs:", error);
       setBlogs([]);
       setTotalPages(1);
       setBlogError(error.message || "Unable to load articles from the database.");
@@ -1515,10 +1515,18 @@ const blogTheme = theme === "dark" ? "dark" : "light";
       }
       setSelectedBlog(data.blog);
       setCurrentPage("detail");
-    } catch (error) {
-      console.error("Error fetching blog:", error);
-      setSelectedBlog(null);
-      setBlogNotFound(true);
+    } catch {
+      const restoredArticle = LEGACY_BLOG_ARTICLES.find(
+        (article) => article.slug === slugOrId,
+      );
+      if (restoredArticle) {
+        setSelectedBlog(restoredArticle);
+        setBlogNotFound(false);
+        setCurrentPage("detail");
+      } else {
+        setSelectedBlog(null);
+        setBlogNotFound(true);
+      }
     }
   }, [navigate]);
 
@@ -1557,7 +1565,7 @@ const blogTheme = theme === "dark" ? "dark" : "light";
     <Helmet>
       <meta
         name="robots"
-        content={slug && !selectedBlog && !blogNotFound ? "noindex, follow" : "index, follow"}
+        content={slug && !selectedBlog ? "noindex, follow" : "index, follow"}
       />
     </Helmet>
 
@@ -2440,14 +2448,62 @@ function BlogDetail({ blog, currentUser, relatedBlogs, onViewBlog, onBack, onEdi
           name="description"
           content={blog.excerpt || blog.title}
         />
+        <meta property="og:title" content={`${blog.title} | Intervyo`} />
+        <meta
+          property="og:description"
+          content={blog.excerpt || blog.title}
+        />
         <link
           rel="canonical"
-          href={`https://intervyo.xyz/blog/${blog.slug}`}
+          href={`https://intervyo.tech/blog/${blog.slug}`}
         />
         <meta
           property="og:url"
-          content={`https://intervyo.xyz/blog/${blog.slug}`}
+          content={`https://intervyo.tech/blog/${blog.slug}`}
         />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: blog.title,
+            description: blog.excerpt || blog.title,
+            image: blog.coverImage ? [blog.coverImage] : undefined,
+            datePublished: blog.publishedAt || undefined,
+            dateModified: blog.updatedAt || blog.publishedAt || undefined,
+            mainEntityOfPage: `https://intervyo.tech/blog/${blog.slug}`,
+            publisher: {
+              "@type": "Organization",
+              name: "Intervyo",
+              url: "https://intervyo.tech",
+            },
+          })}
+        </script>
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              {
+                "@type": "ListItem",
+                position: 1,
+                name: "Home",
+                item: "https://intervyo.tech/",
+              },
+              {
+                "@type": "ListItem",
+                position: 2,
+                name: "Blog",
+                item: "https://intervyo.tech/blog",
+              },
+              {
+                "@type": "ListItem",
+                position: 3,
+                name: blog.title,
+                item: `https://intervyo.tech/blog/${blog.slug}`,
+              },
+            ],
+          })}
+        </script>
       </Helmet>
 
       <button

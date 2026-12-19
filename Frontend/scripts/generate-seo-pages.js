@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { INDEXABLE_PAGES, NOINDEX_PAGES } from "../src/data/seoPages.js";
 
-const siteUrl = "https://intervyo.xyz";
+const siteUrl = "https://intervyo.tech";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const distDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

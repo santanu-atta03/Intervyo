@@ -19,7 +19,7 @@ export default defineConfig(({ command, mode }) => ({
   plugins: [
     react(),
     // sitemap({
-    //   hostname: 'https://intervyo.xyz',
+    //   hostname: 'https://intervyo.tech',
     //   routes: [
     //     '/',
     //     '/login',

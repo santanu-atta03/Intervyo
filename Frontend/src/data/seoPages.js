@@ -1,39 +1,45 @@
 export const INDEXABLE_PAGES = [
   {
     path: "/",
-    title: "AI Interview Practice Platform",
+    title: "AI Mock Interviews & Interview Practice",
     description:
-      "Practice technical and behavioral interviews with AI, get personalized feedback, and build confidence with Intervyo.",
+      "Practice technical and behavioral interviews with AI, get structured feedback, and build confidence with focused practice on Intervyo.",
   },
   {
     path: "/about",
     title: "About Intervyo",
     description:
-      "Learn how Intervyo helps candidates prepare for technical and behavioral interviews with AI-powered practice and feedback.",
+      "Learn how Intervyo helps candidates prepare for technical and behavioral interviews with AI-powered practice and clear, actionable feedback.",
   },
   {
     path: "/contact",
-    title: "Contact Intervyo",
+    title: "Contact Intervyo Support",
     description:
-      "Contact the Intervyo team for help with AI interview practice, your account, or partnership questions.",
+      "Contact Intervyo for help with interview practice, accounts, billing, or partnership questions.",
   },
   {
     path: "/faq",
-    title: "Interview Practice FAQs",
+    title: "AI Interview Practice FAQs",
     description:
-      "Find answers about AI mock interviews, interview preparation, practice sessions, and feedback on Intervyo.",
+      "Find answers about AI mock interviews, practice sessions, feedback, privacy, plans, and using Intervyo to prepare for interviews.",
   },
   {
     path: "/docs",
-    title: "Intervyo Documentation",
+    title: "Intervyo Help Center",
     description:
-      "Learn how to get started with Intervyo, practice interviews, understand AI feedback, and make progress with focused guides.",
+      "Learn how to set up practice, use interview sessions, understand AI feedback, and make progress with Intervyo guides.",
+  },
+  {
+    path: "/refund-policy",
+    title: "Intervyo Refund Policy",
+    description:
+      "Learn how Intervyo reviews payment refund requests and how to contact support with transaction details.",
   },
   {
     path: "/pricing",
     title: "AI Interview Practice Pricing",
     description:
-      "Compare Intervyo plans and find the right AI-powered interview practice tools for your preparation.",
+      "Compare Intervyo plans, included practice features, feedback, and payment terms to choose the right interview-preparation option.",
   },
   {
     path: "/blog",

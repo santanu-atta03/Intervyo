@@ -112,8 +112,8 @@ export default function ContactUs() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#191A1C] text-[#E8E3D8] nk-root">
       <SEO
-        title="Contact Us"
-        description="Have questions or need support with Intervyo? Get in touch with our team for assistance with AI interview practice, pricing, or enterprise solutions."
+        title="Contact Intervyo Support"
+        description="Contact Intervyo for help with interview practice, accounts, billing, or partnership questions."
         canonical="/contact"
       />
 

@@ -609,4 +609,4 @@ npm outdated
 Need deployment help?
 - GitHub Issues: [Report Issue](https://github.com/santanu-atta03/Intervyo/issues)
 - Email: support@intervyo.xyz
-- Documentation: https://intervyo.xyz/docs
+- Documentation: https://intervyo.tech/docs

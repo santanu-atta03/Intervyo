@@ -41,8 +41,9 @@ export default function RefundPolicy() {
   return (
     <main className="min-h-screen bg-[#191A1C] px-4 py-12 text-[#E8E3D8] sm:px-8 sm:py-16">
       <SEO
-        title="Refund Policy"
-        description="Learn how Intervyo reviews payment refund requests."
+        title="Intervyo Refund Policy"
+        description="Learn how Intervyo reviews payment refund requests and how to contact support with transaction details."
+        canonical="/refund-policy"
       />
       <article className="mx-auto max-w-4xl">
         <Link

@@ -197,8 +197,8 @@ export default function AboutUs() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#191A1C] text-[#E8E3D8] nk-root">
       <SEO
-        title="About Us"
-        description="Learn about Intervyo's mission to democratize interview preparation and help job seekers worldwide unlock their full potential with AI."
+        title="About Intervyo"
+        description="Learn how Intervyo helps candidates prepare for technical and behavioral interviews with AI-powered practice and clear, actionable feedback."
         canonical="/about"
       />
 
