@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="/intervyo_logo.png" type="image/png+xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      if ("%MODE%" === "production") {
+        const quiet = () => {};
+        Object.getOwnPropertyNames(console).forEach((method) => {
+          if (typeof console[method] === "function") {
+            console[method] = quiet;
+          }
+        });
+      }
+    </script>
     <title>Intervyo | AI Interview Practice Platform</title>
     <meta name="description" content="Intervyo helps candidates prepare for technical, behavioral, and system design interviews with AI-powered mock interviews, instant feedback, and structured practice." />
     <meta name="keywords" content="AI mock interview, technical interview practice, system design interview prep, behavioral interview coaching, AI interview feedback, Intervyo" />
@@ -17,7 +27,6 @@
     <link rel="preconnect" href="https://cdn.ploy.ai" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="image" href="https://cdn.ploy.ai/d21bf4ad-2458-43ee-9561-54c28ab0e85f/user/7193d190-pasted-image-1775832091224.webp" fetchpriority="high" />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#0A0D12" />
@@ -73,7 +82,6 @@
     <script type="module" src="/src/main.jsx"></script>
     <!-- 100% privacy-first analytics -->
      <script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
-<script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
 
   </body>
 </html>
