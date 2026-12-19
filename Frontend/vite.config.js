@@ -10,8 +10,12 @@ logger.warn = (msg, options) => {
   loggerWarn(msg, options)
 }
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
   customLogger: logger,
+  esbuild:
+    command === 'build' && mode === 'production'
+      ? { drop: ['console', 'debugger'] }
+      : undefined,
   plugins: [
     react(),
     // sitemap({
@@ -49,4 +53,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))

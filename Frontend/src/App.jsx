@@ -10,6 +10,7 @@ import Navbar from "./components/Navbar";
 import AIChatbot from "./components/Chatbot/AiChatBot";
 import CookieConsent from "./components/shared/CookieConsent";
 import { IntervyoLoader } from "./components/Loader/Loader";
+import SnowfallToggle from "./components/shared/SnowfallToggle";
 
 const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/Login"));
@@ -208,6 +209,7 @@ function App() {
       {!location.pathname.startsWith("/interview-room") &&
         <AIChatbot />}
       <CookieConsent />
+      <SnowfallToggle />
       {!hideFooter && <Footer />}
     </>
   );
