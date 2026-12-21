@@ -1,73 +1,13 @@
 import React, { useMemo, useEffect, useRef } from "react";
 import { Activity, TrendingUp, Calendar, Zap } from "lucide-react";
 
+import { buildContributionCalendar } from "./contributionCalendar";
+
 const ContributionGraph = ({ interviews = [] }) => {
   const scrollContainerRef = useRef(null);
 
-  // Generate contribution data from interviews (reversed for LeetCode style)
-  const contributionData = useMemo(() => {
-    const today = new Date();
-    const startDate = new Date(today);
-    startDate.setDate(today.getDate() - 364); // Last 365 days
-
-    // Create a map of dates with interview counts
-    const dateMap = {};
-
-    interviews.forEach((interview) => {
-      const date = new Date(interview.completedAt || interview.createdAt);
-      const dateKey = date.toISOString().split("T")[0];
-
-      if (!dateMap[dateKey]) {
-        dateMap[dateKey] = {
-          count: 0,
-          scores: [],
-          interviews: [],
-        };
-      }
-
-      dateMap[dateKey].count += 1;
-      dateMap[dateKey].scores.push(interview.overallScore || 0);
-      dateMap[dateKey].interviews.push(interview);
-    });
-
-    // Generate 52 weeks of data (365 days)
-    const weeks = [];
-    let currentDate = new Date(startDate);
-
-    for (let week = 0; week < 52; week++) {
-      const days = [];
-
-      for (let day = 0; day < 7; day++) {
-        const dateKey = currentDate.toISOString().split("T")[0];
-        const dayData = dateMap[dateKey] || {
-          count: 0,
-          scores: [],
-          interviews: [],
-        };
-
-        days.push({
-          date: new Date(currentDate),
-          dateKey,
-          count: dayData.count,
-          avgScore:
-            dayData.scores.length > 0
-              ? Math.round(
-                  dayData.scores.reduce((a, b) => a + b, 0) /
-                    dayData.scores.length,
-                )
-              : 0,
-          interviews: dayData.interviews,
-        });
-
-        currentDate.setDate(currentDate.getDate() + 1);
-      }
-
-      weeks.push(days);
-    }
-
-    // Reverse weeks array so most recent is first (right side)
-    return weeks.reverse();
-  }, [interviews]);
+  const { weeks: contributionData, total: totalContributions, currentStreak, longestStreak, avgScore } =
+    useMemo(() => buildContributionCalendar(interviews), [interviews]);
 
   // Get color intensity based on interview count (LeetCode style)
   const getColorClass = (count) => {
@@ -77,9 +17,6 @@ const ContributionGraph = ({ interviews = [] }) => {
     if (count === 3) return "bg-emerald-500/65";
     return "bg-emerald-500/85";
   };
-
-  // Calculate stats
-  const totalContributions = interviews.length;
 
   // Get months for labels
   const months = [
@@ -97,74 +34,13 @@ const ContributionGraph = ({ interviews = [] }) => {
     "Dec",
   ];
 
-  // Calculate current streak
-  const currentStreak = useMemo(() => {
-    let streak = 0;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    for (let i = 0; i < 365; i++) {
-      const checkDate = new Date(today);
-      checkDate.setDate(today.getDate() - i);
-      const dateKey = checkDate.toISOString().split("T")[0];
-
-      const hasInterview = interviews.some((interview) => {
-        const interviewDate = new Date(
-          interview.completedAt || interview.createdAt,
-        );
-        return interviewDate.toISOString().split("T")[0] === dateKey;
-      });
-
-      if (hasInterview) {
-        streak++;
-      } else if (i > 0) {
-        break;
-      }
-    }
-
-    return streak;
-  }, [interviews]);
-
-  // Calculate longest streak
-  const longestStreak = useMemo(() => {
-    let maxStreak = 0;
-    let currentStreak = 0;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    for (let i = 364; i >= 0; i--) {
-      const checkDate = new Date(today);
-      checkDate.setDate(today.getDate() - i);
-      const dateKey = checkDate.toISOString().split("T")[0];
-
-      const hasInterview = interviews.some((interview) => {
-        const interviewDate = new Date(
-          interview.completedAt || interview.createdAt,
-        );
-        return interviewDate.toISOString().split("T")[0] === dateKey;
-      });
-
-      if (hasInterview) {
-        currentStreak++;
-        maxStreak = Math.max(maxStreak, currentStreak);
-      } else {
-        currentStreak = 0;
-      }
-    }
-
-    return maxStreak;
-  }, [interviews]);
-
-  // Get month positions (reversed)
   const monthPositions = useMemo(() => {
     const positions = [];
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - 364);
 
     let lastMonth = -1;
 
     contributionData.forEach((week, weekIdx) => {
-      const weekDate = week[0].date;
+      const weekDate = week.find(Boolean).date;
       const month = weekDate.getMonth();
 
       if (month !== lastMonth) {
@@ -223,15 +99,7 @@ const ContributionGraph = ({ interviews = [] }) => {
         <div className="bg-gray-900/60 rounded-md p-3 border border-gray-800/40">
           <div className="text-xs text-gray-500 mb-1">Avg Score</div>
           <div className="text-xl font-bold text-emerald-400">
-            {interviews.length > 0
-              ? Math.round(
-                  interviews.reduce(
-                    (acc, i) => acc + (i.overallScore || 0),
-                    0,
-                  ) / interviews.length,
-                )
-              : 0}
-            %
+            {avgScore}%
           </div>
         </div>
       </div>
@@ -299,13 +167,13 @@ const ContributionGraph = ({ interviews = [] }) => {
               <div className="flex gap-[2px]">
                 {contributionData.map((week, weekIdx) => (
                   <div key={weekIdx} className="flex flex-col gap-[2px]">
-                    {week.map((day, dayIdx) => (
+                    {week.map((day, dayIdx) => day ? (
                       <div
                         key={dayIdx}
                         className={`w-[9px] h-[9px] rounded-sm transition-all duration-100 hover:ring-1 hover:ring-emerald-400/60 hover:scale-125 cursor-pointer ${getColorClass(day.count)}`}
                         title={`${day.date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}: ${day.count} interview${day.count !== 1 ? "s" : ""}${day.avgScore > 0 ? ` (Avg: ${day.avgScore}%)` : ""}`}
                       />
-                    ))}
+                    ) : <div key={dayIdx} aria-hidden="true" className="w-[9px] h-[9px]" />)}
                   </div>
                 ))}
               </div>
