@@ -27,6 +27,11 @@ const codeSubmissionSchema = new mongoose.Schema({
   question: String,
   code: String,
   language: String,
+  executionStatus: String,
+  stdout: String,
+  stderr: String,
+  testsPassed: Number,
+  totalTests: Number,
   submittedAt: {
     type: Date,
     default: Date.now,
@@ -36,6 +41,20 @@ const codeSubmissionSchema = new mongoose.Schema({
   testCasesPassed: Number,
   totalTestCases: Number,
 });
+
+const submissionLockSchema = new mongoose.Schema(
+  {
+    questionIndex: { type: Number, required: true },
+    idempotencyKey: { type: String, required: true },
+    status: {
+      type: String,
+      enum: ["processing", "completed"],
+      required: true,
+    },
+    claimedAt: { type: Date, default: Date.now },
+  },
+  { _id: false },
+);
 
 // const questionEvaluationSchema = new mongoose.Schema({
 //   question: String,
@@ -149,6 +168,15 @@ const questionEvaluationSchema = new mongoose.Schema({
   // Additional fields for detailed analysis
   strengths: [String],
   improvements: [String],
+  categoryScores: {
+    accuracy: Number,
+    clarity: Number,
+    completeness: Number,
+    depth: Number,
+  },
+  missingPoints: [String],
+  needsFollowUp: Boolean,
+  recommendedFollowUp: String,
   codeSubmitted: String, // For coding questions
   timeSpent: Number, // in seconds
 });
@@ -203,6 +231,9 @@ const interviewSessionSchema = new mongoose.Schema(
 
     // CRITICAL: Store all question evaluations
     questionEvaluations: [questionEvaluationSchema],
+    submissionLocks: [submissionLockSchema],
+    codeSubmissions: [codeSubmissionSchema],
+    adaptiveFollowUpsAsked: { type: Number, default: 0 },
 
     // Overall scores (0-10 scale)
     overallScore: {
@@ -212,6 +243,12 @@ const interviewSessionSchema = new mongoose.Schema(
       default: 0,
     },
     technicalScore: {
+      type: Number,
+      min: 0,
+      max: 10,
+      default: 0,
+    },
+    codingScore: {
       type: Number,
       min: 0,
       max: 10,

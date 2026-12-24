@@ -65,6 +65,17 @@ const requiredEnvVars = {
     description: 'HuggingFace API key',
     sensitive: true
   },
+  CODE_EXECUTION_API_URL: {
+    required: false,
+    description: 'Sandboxed code execution provider endpoint',
+    validate: (value) => value.startsWith('http://') || value.startsWith('https://'),
+    errorMessage: 'CODE_EXECUTION_API_URL must be an HTTP(S) URL'
+  },
+  CODE_EXECUTION_API_KEY: {
+    required: false,
+    description: 'Bearer credential for the code execution provider',
+    sensitive: true
+  },
 
   // Optional OAuth
   GOOGLE_CLIENT_ID: {

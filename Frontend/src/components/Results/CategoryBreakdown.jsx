@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion as Motion } from "framer-motion";
 import {
   Brain,
   CheckCircle,
@@ -46,7 +46,7 @@ const CircularProgress = ({ percentage }) => {
           strokeWidth="8"
         />
 
-        <motion.circle
+        <Motion.circle
           cx="50"
           cy="50"
           r={radius}
@@ -73,28 +73,6 @@ const CircularProgress = ({ percentage }) => {
         }}
       >
         {Math.round(safePercentage)}%
-      </div>
-    </div>
-  );
-};
-
-const SubScore = ({ label, value, delay = 0 }) => {
-  const safeValue = clamp(value);
-
-  return (
-    <div className="results-sub-score">
-      <span>{label}</span>
-      <span className="results-sub-score-value">
-        {Math.round(safeValue)}%
-      </span>
-
-      <div className="results-sub-score-bar">
-        <motion.div
-          className="results-sub-score-fill"
-          initial={{ width: 0 }}
-          animate={{ width: `${safeValue}%` }}
-          transition={{ duration: 0.9, delay }}
-        />
       </div>
     </div>
   );
@@ -148,10 +126,16 @@ const CategoryBreakdown = ({
       icon: Brain,
       data: categories.problemSolving || {},
     },
+    {
+      key: "coding",
+      title: "Coding",
+      icon: Code2,
+      data: categories.coding || {},
+    },
   ];
 
   return (
-    <motion.section
+    <Motion.section
       className="results-component"
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
@@ -174,121 +158,92 @@ const CategoryBreakdown = ({
       </div>
 
       <div className="results-categories">
-        {categoryData.map((category, index) => {
-          const Icon = category.icon;
-          const data = category.data;
-          const score = clamp(data.score);
+        {categoryData
+          .filter(
+            (category) =>
+              category.key !== "coding" ||
+              Number(category.data.questionsAnswered) > 0,
+          )
+          .map((category, index) => {
+            const Icon = category.icon;
+            const data = category.data;
+            const score = clamp(data.score);
 
-          return (
-            <motion.article
-              key={category.key}
-              className="results-category"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              whileHover={{ y: -4 }}
-            >
-              <div className="results-category-header">
-                <Icon size={18} />
-                <h4>{category.title}</h4>
-              </div>
+            return (
+              <Motion.article
+                key={category.key}
+                className="results-category"
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.1 }}
+                whileHover={{ y: -4 }}
+              >
+                <div className="results-category-header">
+                  <Icon size={18} />
+                  <h4>{category.title}</h4>
+                </div>
 
-              <div className="results-category-body">
-                <div className="results-category-score">
-                  <CircularProgress percentage={score} />
+                <div className="results-category-body">
+                  <div className="results-category-score">
+                    <CircularProgress percentage={score} />
 
-                  <div>
-                    <strong>{Math.round(score)}%</strong>
-                    <span style={{ display: "block", marginTop: 5 }}>
-                      Overall score
-                    </span>
+                    <div>
+                      <strong>{Math.round(score)}%</strong>
+                      <span style={{ display: "block", marginTop: 5 }}>
+                        Overall score
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                <div className="results-category-progress">
-                  <motion.div
-                    className="results-category-progress-fill"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${score}%` }}
-                    transition={{
-                      duration: 1,
-                      delay: index * 0.1,
-                    }}
-                  />
-                </div>
+                  <div className="results-category-progress">
+                    <Motion.div
+                      className="results-category-progress-fill"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${score}%` }}
+                      transition={{
+                        duration: 1,
+                        delay: index * 0.1,
+                      }}
+                    />
+                  </div>
 
-                {category.key === "technical" && (
-                  <>
+                  {category.key === "technical" && (
+                    <>
+                      <div className="results-category-meta">
+                        <span>Questions answered</span>
+                        <strong>{data.questionsAnswered ?? 0}</strong>
+                      </div>
+
+                      {detailed && (
+                        <div className="results-category-details">
+                          <StrengthList
+                            title="Strengths"
+                            items={data.strengths || []}
+                            type="strength"
+                          />
+
+                          <StrengthList
+                            title="Areas to improve"
+                            items={data.weaknesses || []}
+                            type="weakness"
+                          />
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {category.key === "coding" && (
                     <div className="results-category-meta">
                       <span>Questions answered</span>
-                      <strong>
-                        {data.questionsAnswered ?? 0}
-                      </strong>
+                      <strong>{data.questionsAnswered ?? 0}</strong>
                     </div>
-
-                    {detailed && (
-                      <div className="results-category-details">
-                        <StrengthList
-                          title="Strengths"
-                          items={data.strengths || []}
-                          type="strength"
-                        />
-
-                        <StrengthList
-                          title="Areas to improve"
-                          items={data.weaknesses || []}
-                          type="weakness"
-                        />
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {detailed && category.key === "communication" && (
-                  <div className="results-sub-scores">
-                    <SubScore
-                      label="Clarity"
-                      value={data.clarity}
-                      delay={0.25}
-                    />
-                    <SubScore
-                      label="Articulation"
-                      value={data.articulation}
-                      delay={0.35}
-                    />
-                    <SubScore
-                      label="Confidence"
-                      value={data.confidence}
-                      delay={0.45}
-                    />
-                  </div>
-                )}
-
-                {detailed && category.key === "problemSolving" && (
-                  <div className="results-sub-scores">
-                    <SubScore
-                      label="Analytical thinking"
-                      value={data.analyticalThinking}
-                      delay={0.25}
-                    />
-                    <SubScore
-                      label="Creativity"
-                      value={data.creativity}
-                      delay={0.35}
-                    />
-                    <SubScore
-                      label="Efficiency"
-                      value={data.efficiency}
-                      delay={0.45}
-                    />
-                  </div>
-                )}
-              </div>
-            </motion.article>
-          );
-        })}
+                  )}
+                </div>
+              </Motion.article>
+            );
+          })}
       </div>
-    </motion.section>
+    </Motion.section>
   );
 };
 

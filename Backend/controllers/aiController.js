@@ -612,15 +612,13 @@ const generateEnhancedFeedback = async (session) => {
     const behavioral = answeredEvaluations.filter((e) => e.category === "behavioral");
     const coding = answeredEvaluations.filter((e) => e.category === "coding");
     const problemSolving = answeredEvaluations.filter(
-      (e) => e.category === "problem-solving",
+      (e) => ["problem-solving", "system-design"].includes(e.category),
     );
 
     const technicalScore = calculateAverageScore(technical);
     const communicationScore = calculateAverageScore(behavioral);
-    const problemSolvingScore = calculateAverageScore([
-      ...coding,
-      ...problemSolving,
-    ]);
+    const codingScore = calculateAverageScore(coding);
+    const problemSolvingScore = calculateAverageScore(problemSolving);
 
     // Calculate overall score (0-100)
     const overallScore = Math.round(
@@ -673,6 +671,7 @@ const generateEnhancedFeedback = async (session) => {
       behavioralAnalysis,
       overallScore,
       technicalScore,
+      codingScore,
       communicationScore,
       problemSolvingScore,
     };
@@ -815,6 +814,7 @@ const getDefaultFeedback = () => ({
   },
   overallScore: 0,
   technicalScore: 0,
+  codingScore: 0,
   communicationScore: 0,
   problemSolvingScore: 0,
 });
@@ -853,6 +853,7 @@ export const completeInterview = async (req, res) => {
           sessionStatus: "completed",
           overallScore: feedback.overallScore,
           technicalScore: feedback.technicalScore,
+          codingScore: feedback.codingScore,
           communicationScore: feedback.communicationScore,
           problemSolvingScore: feedback.problemSolvingScore,
           feedback: {
@@ -887,21 +888,122 @@ export const completeInterview = async (req, res) => {
     const certificateData = generateCertificate(updatedSession, feedback);
 
     // Update interview with certificate
-    const updatedInterview = await Interview.findByIdAndUpdate(
+    const questionEvaluations = session.questionEvaluations || [];
+    const answeredQuestions = questionEvaluations.filter(
+      (question) =>
+        typeof question.userAnswer === "string" &&
+        question.userAnswer.trim().length > 0,
+    );
+    const questionsAnswered = answeredQuestions.length;
+    const totalQuestions = calculateInterviewPlan(
+      session.interviewId,
+    ).totalQuestions;
+    const completedAt = new Date();
+    const grade =
+      feedback.overallScore >= 95
+        ? "A+"
+        : feedback.overallScore >= 90
+          ? "A"
+          : feedback.overallScore >= 85
+            ? "B+"
+            : feedback.overallScore >= 80
+              ? "B"
+              : feedback.overallScore >= 75
+                ? "C+"
+                : feedback.overallScore >= 70
+                  ? "C"
+                  : feedback.overallScore >= 60
+                    ? "D"
+                    : "F";
+
+    await Interview.findByIdAndUpdate(
       interviewId,
       {
         $set: {
           status: "completed",
-          completedAt: new Date(),
-          overallScore: feedback.overallScore,
-          technicalScore: feedback.technicalScore,
-          communicationScore: feedback.communicationScore,
-          problemSolvingScore: feedback.problemSolvingScore,
-          feedback: feedback.summary,
-          strengths: feedback.strengths,
-          improvements: feedback.improvements,
-          sessionId: updatedSession._id,
-          certificate: certificateData,
+          endTime: completedAt,
+          totalDuration: session.interviewId.startTime
+            ? Math.max(
+                0,
+                Math.round(
+                  (completedAt.getTime() -
+                    new Date(session.interviewId.startTime).getTime()) /
+                    1000,
+                ),
+              )
+            : 0,
+          "performance.overallScore": feedback.overallScore,
+          "performance.categoryScores.technical": feedback.technicalScore * 10,
+          "performance.categoryScores.communication":
+            feedback.communicationScore * 10,
+          "performance.categoryScores.problemSolving":
+            feedback.problemSolvingScore * 10,
+          "performance.categoryScores.coding": feedback.codingScore * 10,
+          "performance.totalQuestions": totalQuestions,
+          "performance.questionsAnswered": questionsAnswered,
+          "performance.questionsSkipped": Math.max(
+            0,
+            totalQuestions - questionsAnswered,
+          ),
+          "results.summary.overallScore": feedback.overallScore,
+          "results.summary.grade": grade,
+          "results.summary.passed": feedback.overallScore >= 60,
+          "results.summary.totalQuestions": totalQuestions,
+          "results.summary.questionsAnswered": questionsAnswered,
+          "results.summary.questionsSkipped": Math.max(
+            0,
+            totalQuestions - questionsAnswered,
+          ),
+          "results.summary.correctAnswers": answeredQuestions.filter(
+            (question) => question.score >= 8,
+          ).length,
+          "results.summary.partialAnswers": answeredQuestions.filter(
+            (question) => question.score >= 5 && question.score < 8,
+          ).length,
+          "results.summary.incorrectAnswers": answeredQuestions.filter(
+            (question) => question.score < 5,
+          ).length,
+          "results.categoryBreakdown.technical.score":
+            feedback.technicalScore * 10,
+          "results.categoryBreakdown.technical.questionsAnswered":
+            answeredQuestions.filter(
+              (question) => question.category === "technical",
+            ).length,
+          "results.categoryBreakdown.technical.strengths": feedback.strengths,
+          "results.categoryBreakdown.technical.weaknesses":
+            feedback.improvements,
+          "results.categoryBreakdown.communication.score":
+            feedback.communicationScore * 10,
+          "results.categoryBreakdown.problemSolving.score":
+            feedback.problemSolvingScore * 10,
+          "results.categoryBreakdown.coding.score": feedback.codingScore * 10,
+          "results.categoryBreakdown.coding.questionsAnswered":
+            answeredQuestions.filter(
+              (question) => question.category === "coding",
+            ).length,
+          "results.detailedFeedback.overallAssessment": feedback.summary,
+          "results.detailedFeedback.strengths": feedback.strengths,
+          "results.detailedFeedback.weaknesses": feedback.improvements,
+          "results.detailedFeedback.keyHighlights": feedback.keyHighlights,
+          "results.detailedFeedback.areasOfConcern": feedback.areasOfConcern,
+          "results.detailedFeedback.technicalAnalysis":
+            feedback.technicalAnalysis,
+          "results.detailedFeedback.behavioralAnalysis":
+            feedback.behavioralAnalysis,
+          "results.certificateData.certificateId":
+            certificateData.certificateId,
+          "results.certificateData.issuedAt": certificateData.issuedAt,
+          "results.certificateData.validUntil": certificateData.validUntil,
+          "results.certificateData.shareableLink":
+            certificateData.shareableLink,
+          "results.certificateData.verificationCode":
+            certificateData.verificationCode,
+          "results.certificateData.userName": certificateData.userName,
+          "results.certificateData.interviewType":
+            certificateData.interviewType,
+          "results.certificateData.domain": certificateData.domain,
+          "results.certificateData.score": certificateData.score,
+          "results.certificateData.grade": certificateData.grade,
         },
       },
       {
@@ -923,6 +1025,7 @@ export const completeInterview = async (req, res) => {
         sessionStatus: updatedSession.sessionStatus,
         overallScore: updatedSession.overallScore,
         technicalScore: updatedSession.technicalScore,
+        codingScore: updatedSession.codingScore,
         communicationScore: updatedSession.communicationScore,
         problemSolvingScore: updatedSession.problemSolvingScore,
         feedback: updatedSession.feedback,

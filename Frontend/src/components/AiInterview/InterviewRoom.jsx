@@ -664,6 +664,26 @@ const ROOM_CSS = `
   color: var(--ir-mute);
 }
 
+.ir-answer-draft {
+  width: 100%;
+  min-height: 132px;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--ir-hairline);
+  border-radius: 8px;
+  background: var(--ir-canvas);
+  color: var(--ir-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ir-answer-hint {
+  margin-top: 8px;
+  color: var(--ir-mute);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .ir-confidence-track {
   height: 8px;
   margin-top: 10px;
@@ -1237,7 +1257,7 @@ const ROOM_CSS = `
     padding: 10px 12px;
   }
 
-  .ir-sidebar-section:not(:first-child):not(.ir-confidence-section) {
+  .ir-sidebar-section:not(:first-child):not(.ir-confidence-section):not(.ir-answer-section) {
     display: none;
   }
 
@@ -1399,7 +1419,6 @@ function getTimerClass(timeRemaining, interview) {
 
 const THINKING_TIME_SECONDS = 10;
 const ANSWER_END_SILENCE_MS = 2500;
-
 function MetricRow({ label, value, progress, valueClass = "" }) {
   return (
     <div>
@@ -1437,7 +1456,6 @@ const InterviewRoom = ({ initialStream = null }) => {
   const socketRef = useRef(null);
 
   const [interviewStarted, setInterviewStarted] = useState(false);
-  const [hasQuestionStarted, setHasQuestionStarted] = useState(false);
   const [sessionStatus, setSessionStatus] = useState("ready");
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [currentMessage, setCurrentMessage] = useState(
@@ -1450,9 +1468,8 @@ const InterviewRoom = ({ initialStream = null }) => {
   });
 
   const [timeRemaining, setTimeRemaining] = useState(0);
-  // Keep a ref in sync with state so the timer interval closure always reads the
-  // latest value without needing timeRemaining in its own dependency array.
-  const timeRemainingRef = useRef(0);
+  const [deadlineAt, setDeadlineAt] = useState(null);
+  const serverClockOffsetRef = useRef(0);
   const [isEnding, setIsEnding] = useState(false);
   const [showEndConfirmation, setShowEndConfirmation] = useState(false);
   const endingRef = useRef(false);
@@ -1480,7 +1497,6 @@ const InterviewRoom = ({ initialStream = null }) => {
   const autoListenIntervalRef = useRef(null);
   const questionCountdownRef = useRef(null);
   const answerSilenceTimeoutRef = useRef(null);
-  const submitAnswerRef = useRef(null);
 
   const [showCodeEditor, setShowCodeEditor] = useState(false);
   const [code, setCode] = useState("");
@@ -1490,6 +1506,7 @@ const InterviewRoom = ({ initialStream = null }) => {
   // (which would tear down and reconnect the socket on every language change).
   const codeLanguageRef = useRef("javascript");
   const [codeOutput, setCodeOutput] = useState("");
+  const [isRunningCode, setIsRunningCode] = useState(false);
   const [isCodeFullscreen, setIsCodeFullscreen] = useState(false);
 
   const [notifications, setNotifications] = useState([]);
@@ -1501,6 +1518,7 @@ const InterviewRoom = ({ initialStream = null }) => {
   const processAudioQueueRef = useRef(null);
   const questionStartTimeRef = useRef(null);
   const answerSubmissionRef = useRef(false);
+  const submissionIdRef = useRef("");
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const initializationRequestRef = useRef(0);
   const releaseCurrentAudio = useCallback((audio = currentAudioRef.current) => {
@@ -1641,7 +1659,6 @@ const InterviewRoom = ({ initialStream = null }) => {
         try {
           await completeInterview(interviewId, token);
           setSessionStatus("completed");
-          window.localStorage.removeItem(`interview-room:${interviewId}:time`);
           cleanup();
           navigate(`/results/${interviewId}`);
         } catch (error) {
@@ -1667,7 +1684,12 @@ const InterviewRoom = ({ initialStream = null }) => {
         (timeoutError, result) => {
           if (timeoutError || !result?.success) {
             void completeOverHttp();
+            return;
           }
+
+          setSessionStatus("completed");
+          cleanup();
+          navigate(`/results/${interviewId}`);
         },
       );
     },
@@ -1695,8 +1717,6 @@ const InterviewRoom = ({ initialStream = null }) => {
     try {
       setLoading(true);
       setLoadError("");
-      setHasQuestionStarted(false);
-
       const interviewData = await getInterviewById(interviewId, token);
       if (requestId !== initializationRequestRef.current) return;
       if (!interviewData) {
@@ -1719,19 +1739,8 @@ const InterviewRoom = ({ initialStream = null }) => {
 
       setInterview(normalizedInterview);
       const durationSeconds = normalizedInterview.duration * 60;
-      let remainingSeconds = durationSeconds;
-      if (interviewData.status === "in-progress") {
-        const savedTime = Number(
-          window.localStorage.getItem(`interview-room:${interviewId}:time`),
-        );
-        if (Number.isFinite(savedTime) && savedTime > 0) {
-          remainingSeconds = Math.min(savedTime, durationSeconds);
-        }
-      } else {
-        window.localStorage.removeItem(`interview-room:${interviewId}:time`);
-      }
+      const remainingSeconds = durationSeconds;
       setTimeRemaining(remainingSeconds);
-      timeRemainingRef.current = remainingSeconds;
 
       const averageMinutesPerQuestion =
         normalizedInterview.difficulty === "easy"
@@ -1769,6 +1778,25 @@ const InterviewRoom = ({ initialStream = null }) => {
         setSession(sessionData);
         setInterviewStarted(true);
         setSessionStatus("active");
+        const serverTimeMs = Date.parse(sessionData.serverTime);
+        const deadlineMs = Date.parse(sessionData.deadlineAt);
+        if (Number.isFinite(serverTimeMs)) {
+          serverClockOffsetRef.current = serverTimeMs - Date.now();
+        }
+        if (Number.isFinite(deadlineMs)) {
+          setDeadlineAt(deadlineMs);
+          const synchronizedRemaining = Math.max(
+            0,
+            Math.ceil(
+              (deadlineMs -
+                (Number.isFinite(serverTimeMs)
+                  ? serverTimeMs
+                  : Date.now() + serverClockOffsetRef.current)) /
+                1000,
+            ),
+          );
+          setTimeRemaining(synchronizedRemaining);
+        }
 
         if (sessionData.conversation?.length) {
           const lastMessage =
@@ -1910,50 +1938,29 @@ const InterviewRoom = ({ initialStream = null }) => {
   }, [currentQuestion]);
 
   useEffect(() => {
-    if (!interviewId || sessionStatus !== "active") return;
-
-    window.localStorage.setItem(
-      `interview-room:${interviewId}:time`,
-      String(timeRemaining),
-    );
-  }, [interviewId, sessionStatus, timeRemaining]);
-
-  // Keep the ref in sync on every render so the interval closure always reads
-  // the current value without timeRemaining being a dep of this effect.
-  useEffect(() => {
-    timeRemainingRef.current = timeRemaining;
-  });
-
-  useEffect(() => {
-    // Clear any existing interval before potentially starting a new one
     if (timerRef.current) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
 
-    if (
-      sessionStatus !== "active" ||
-      isSubmittingAnswer ||
-      !hasQuestionStarted ||
-      timeRemainingRef.current <= 0
-    ) {
+    if (sessionStatus !== "active" || !deadlineAt) {
       return undefined;
     }
 
     timerRef.current = window.setInterval(() => {
-      // Read via ref so we never need timeRemaining in the dep array (which
-      // would restart the interval every second, creating an infinite loop).
-      if (timeRemainingRef.current <= 1) {
+      const remaining = Math.max(
+        0,
+        Math.ceil(
+          (deadlineAt - (Date.now() + serverClockOffsetRef.current)) / 1000,
+        ),
+      );
+      setTimeRemaining(remaining);
+
+      if (remaining <= 0) {
         window.clearInterval(timerRef.current);
         timerRef.current = null;
         handleTimeUp();
-        setTimeRemaining(0);
-        timeRemainingRef.current = 0;
-        return;
       }
-
-      timeRemainingRef.current -= 1;
-      setTimeRemaining(timeRemainingRef.current);
     }, 1000);
 
     return () => {
@@ -1962,13 +1969,7 @@ const InterviewRoom = ({ initialStream = null }) => {
         timerRef.current = null;
       }
     };
-    // timeRemaining deliberately excluded — reads via ref instead
-  }, [
-    hasQuestionStarted,
-    handleTimeUp,
-    isSubmittingAnswer,
-    sessionStatus,
-  ]);
+  }, [deadlineAt, handleTimeUp, sessionStatus]);
 
   useEffect(() => {
     const SpeechRecognition =
@@ -2024,9 +2025,6 @@ const InterviewRoom = ({ initialStream = null }) => {
         window.clearTimeout(answerSilenceTimeoutRef.current);
         answerSilenceTimeoutRef.current = window.setTimeout(() => {
           stopListening();
-          if (userTranscriptRef.current.trim().length >= 5) {
-            submitAnswerRef.current?.();
-          }
         }, ANSWER_END_SILENCE_MS);
       }
     };
@@ -2197,12 +2195,12 @@ const InterviewRoom = ({ initialStream = null }) => {
         questionCountdownRef.current = null;
         setQuestionCountdown(null);
         setWaitingForNextQuestion(false);
-        setHasQuestionStarted(true);
         const nextQuestion = {
           message: data.message,
           type: data.questionType,
           requiresCode: data.requiresCode,
           questionIndex: data.questionIndex,
+          codingChallenge: data.codingChallenge || null,
         };
         const sameQuestion =
           currentQuestionRef.current?.questionIndex ===
@@ -2216,12 +2214,25 @@ const InterviewRoom = ({ initialStream = null }) => {
           setUserTranscript("");
           userTranscriptRef.current = "";
           transcriptAccumulatorRef.current = "";
+          submissionIdRef.current = "";
         }
 
         if (data.requiresCode) {
+          const configuredLanguages =
+            data.codingChallenge?.supportedLanguages || [];
+          const initialLanguage = configuredLanguages.includes(
+            codeLanguageRef.current,
+          )
+            ? codeLanguageRef.current
+            : configuredLanguages[0] || codeLanguageRef.current;
+          codeLanguageRef.current = initialLanguage;
+          setCodeLanguage(initialLanguage);
           setTimeout(() => {
             setShowCodeEditor(true);
-            setCode(getStarterCode(codeLanguageRef.current));
+            setCode(
+              data.codingChallenge?.starterCode?.[initialLanguage] ||
+                getStarterCode(initialLanguage),
+            );
           }, 1200);
         }
       }
@@ -2274,6 +2285,28 @@ const InterviewRoom = ({ initialStream = null }) => {
 
     newSocket.on("ai-message", handleAIMessage);
 
+    newSocket.on("interview-state", (state) => {
+      const serverTimeMs = Date.parse(state.serverTime);
+      const deadlineMs = Date.parse(state.deadlineAt);
+      if (Number.isFinite(serverTimeMs)) {
+        serverClockOffsetRef.current = serverTimeMs - Date.now();
+      }
+      if (Number.isFinite(deadlineMs)) {
+        setDeadlineAt(deadlineMs);
+        const remaining = Math.max(
+          0,
+          Math.ceil(
+            (deadlineMs -
+              (Number.isFinite(serverTimeMs)
+                ? serverTimeMs
+                : Date.now() + serverClockOffsetRef.current)) /
+              1000,
+          ),
+        );
+        setTimeRemaining(remaining);
+      }
+    });
+
     newSocket.on("ai-status", (data) => {
       setCurrentMessage(data.message);
     });
@@ -2301,7 +2334,6 @@ const InterviewRoom = ({ initialStream = null }) => {
       endingRef.current = true;
       setIsEnding(true);
       setSessionStatus("completed");
-      window.localStorage.removeItem(`interview-room:${interviewId}:time`);
       cleanup();
 
       addNotification(
@@ -2373,17 +2405,23 @@ const InterviewRoom = ({ initialStream = null }) => {
 
       setSession(result.session);
       setInterviewStarted(true);
-      setHasQuestionStarted(false);
       setSessionStatus("active");
       setPerformanceMetrics((previous) => ({
         ...previous,
         totalQuestions: result.totalQuestions || previous.totalQuestions,
       }));
-      const initialTime =
-        Number(result.timeRemaining) || (interview?.duration || 30) * 60;
+      const serverTimeMs = Date.parse(result.serverTime);
+      const responseDeadline = Date.parse(result.deadlineAt);
+      if (Number.isFinite(serverTimeMs)) {
+        serverClockOffsetRef.current = serverTimeMs - Date.now();
+      }
+      if (Number.isFinite(responseDeadline)) {
+        setDeadlineAt(responseDeadline);
+      }
+      const initialTime = Number.isFinite(Number(result.timeRemaining))
+        ? Number(result.timeRemaining)
+        : (interview?.duration || 30) * 60;
       setTimeRemaining(initialTime);
-      timeRemainingRef.current = initialTime;
-      window.localStorage.removeItem(`interview-room:${interviewId}:time`);
       // Ensure loading is cleared after a successful start
       setLoading(false);
 
@@ -2417,9 +2455,8 @@ const InterviewRoom = ({ initialStream = null }) => {
     }
 
     try {
-      transcriptAccumulatorRef.current = "";
-      setUserTranscript("");
-      userTranscriptRef.current = "";
+      transcriptAccumulatorRef.current = userTranscriptRef.current;
+      setUserTranscript(userTranscriptRef.current);
       window.clearTimeout(answerSilenceTimeoutRef.current);
       shouldRestartRecognition.current = true;
       recognitionRef.current.start();
@@ -2443,15 +2480,12 @@ const InterviewRoom = ({ initialStream = null }) => {
     if (answerSubmissionRef.current) return;
 
     const answer =
-      transcriptAccumulatorRef.current.trim() ||
       userTranscriptRef.current.trim() ||
+      transcriptAccumulatorRef.current.trim() ||
       userTranscript.trim();
 
-    if (answer.length < 5) {
-      addNotification(
-        "Please provide a longer answer.",
-        "error",
-      );
+    if (!answer.trim()) {
+      addNotification("Please provide an answer before submitting.", "error");
       return;
     }
 
@@ -2464,15 +2498,22 @@ const InterviewRoom = ({ initialStream = null }) => {
     answerSubmissionRef.current = true;
     setIsSubmittingAnswer(true);
     setCurrentMessage("Processing your answer...");
+    if (!submissionIdRef.current) {
+      submissionIdRef.current =
+        window.crypto?.randomUUID?.() ||
+        `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
 
     socket.timeout(60000).emit(
       "candidate-answer",
       {
         sessionId: session._id,
+        interviewId,
         question: currentQuestion.message,
         answer,
         questionIndex: currentQuestion.questionIndex,
         category: currentQuestion.type,
+        idempotencyKey: submissionIdRef.current,
       },
       (timeoutError, response) => {
         answerSubmissionRef.current = false;
@@ -2490,6 +2531,7 @@ const InterviewRoom = ({ initialStream = null }) => {
         setUserTranscript("");
         userTranscriptRef.current = "";
         transcriptAccumulatorRef.current = "";
+        submissionIdRef.current = "";
         currentQuestionRef.current = null;
         setCurrentQuestion(null);
         setWaitingForNextQuestion(true);
@@ -2499,23 +2541,68 @@ const InterviewRoom = ({ initialStream = null }) => {
   }, [
     addNotification,
     currentQuestion,
+    interviewId,
     session,
     socket,
     stopListening,
     userTranscript,
   ]);
 
-  useEffect(() => {
-    submitAnswerRef.current = handleSubmitAnswer;
-  }, [handleSubmitAnswer]);
-
   const handleRunCode = useCallback(() => {
-    setCodeOutput(
-      "Code compiled successfully.\n\nTest cases:\n• Test 1: Passed\n• Test 2: Passed\n• Test 3: Passed",
-    );
+    if (!socket || !session || !currentQuestion) {
+      addNotification("The interview connection is not ready.", "error");
+      return;
+    }
 
-    addNotification("Code executed successfully.", "success");
-  }, [addNotification]);
+    setIsRunningCode(true);
+    setCodeOutput("Running code in the isolated execution service...");
+    socket.timeout(30000).emit(
+      "run-code",
+      {
+        sessionId: session._id,
+        interviewId,
+        questionIndex: currentQuestion.questionIndex,
+        code,
+        language: codeLanguage,
+      },
+      (timeoutError, response) => {
+        setIsRunningCode(false);
+        if (timeoutError || !response?.success) {
+          setCodeOutput("");
+          addNotification(
+            response?.message ||
+              "Code execution failed. Check the connection or try again.",
+            "error",
+          );
+          return;
+        }
+
+        const result = response.data;
+        const testSummary =
+          result.totalTests > 0
+            ? `Tests passed: ${result.testsPassed}/${result.totalTests}`
+            : "Execution completed; no test cases are configured.";
+        setCodeOutput(
+          [
+            `Status: ${result.executionStatus}`,
+            testSummary,
+            result.stdout ? `\nOutput:\n${result.stdout}` : "",
+            result.stderr ? `\nErrors:\n${result.stderr}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        );
+      },
+    );
+  }, [
+    addNotification,
+    code,
+    codeLanguage,
+    currentQuestion,
+    interviewId,
+    session,
+    socket,
+  ]);
 
   const handleSubmitCode = useCallback(() => {
     if (answerSubmissionRef.current) return;
@@ -2532,13 +2619,20 @@ const InterviewRoom = ({ initialStream = null }) => {
 
     answerSubmissionRef.current = true;
     setIsSubmittingAnswer(true);
+    if (!submissionIdRef.current) {
+      submissionIdRef.current =
+        window.crypto?.randomUUID?.() ||
+        `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
     socket.timeout(60000).emit(
       "submit-code",
       {
         sessionId: session._id,
-        question: currentQuestion.message,
+        interviewId,
+        questionIndex: currentQuestion.questionIndex,
         code,
         language: codeLanguage,
+        idempotencyKey: submissionIdRef.current,
       },
       (timeoutError, response) => {
         answerSubmissionRef.current = false;
@@ -2556,6 +2650,7 @@ const InterviewRoom = ({ initialStream = null }) => {
         setShowCodeEditor(false);
         setCode("");
         setCodeOutput("");
+        submissionIdRef.current = "";
         currentQuestionRef.current = null;
         setCurrentQuestion(null);
         addNotification("Solution saved.", "success");
@@ -2566,6 +2661,7 @@ const InterviewRoom = ({ initialStream = null }) => {
     code,
     codeLanguage,
     currentQuestion,
+    interviewId,
     session,
     socket,
   ]);
@@ -2626,6 +2722,9 @@ const InterviewRoom = ({ initialStream = null }) => {
     (track) => track.readyState === "live",
   );
   const mediaReady = cameraReady && microphoneReady;
+  const speechRecognitionAvailable =
+    typeof window !== "undefined" &&
+    Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
   return (
     <div className="ir-root" data-ir-theme={themeValue}>
@@ -2930,11 +3029,41 @@ const InterviewRoom = ({ initialStream = null }) => {
                     <h3>Problem</h3>
                     <p>{currentQuestion.message}</p>
 
-                    <ul className="ir-code-instructions">
-                      <li>Write clear and maintainable code.</li>
-                      <li>Consider edge cases.</li>
-                      <li>Think about time and space complexity.</li>
-                    </ul>
+                    {currentQuestion.codingChallenge?.constraints?.length > 0 && (
+                      <>
+                        <h3>Constraints</h3>
+                        <ul className="ir-code-instructions">
+                          {currentQuestion.codingChallenge.constraints.map(
+                            (constraint, index) => (
+                              <li key={`${index}-${constraint}`}>{constraint}</li>
+                            ),
+                          )}
+                        </ul>
+                      </>
+                    )}
+
+                    {currentQuestion.codingChallenge?.examples?.map(
+                      (example, index) => (
+                        <div
+                          className="ir-code-example"
+                          key={`${index}-${example.input}`}
+                        >
+                          <h3>Example {index + 1}</h3>
+                          <p>Input: {example.input}</p>
+                          <p>Output: {example.output}</p>
+                          {example.explanation && <p>{example.explanation}</p>}
+                        </div>
+                      ),
+                    )}
+
+                    {!currentQuestion.codingChallenge?.constraints?.length &&
+                      !currentQuestion.codingChallenge?.examples?.length && (
+                        <ul className="ir-code-instructions">
+                          <li>Write clear and maintainable code.</li>
+                          <li>Consider edge cases.</li>
+                          <li>Think about time and space complexity.</li>
+                        </ul>
+                      )}
                   </aside>
 
                   <section className="ir-code-editor">
@@ -2949,11 +3078,22 @@ const InterviewRoom = ({ initialStream = null }) => {
                             // read the latest value without needing a reconnect.
                             setCodeLanguage(language);
                             codeLanguageRef.current = language;
-                            setCode(getStarterCode(language));
+                            setCode(
+                              currentQuestion.codingChallenge?.starterCode?.[
+                                language
+                              ] || getStarterCode(language),
+                            );
                             setCodeOutput("");
                           }}
                         >
-                          {LANGUAGES.map((language) => (
+                          {LANGUAGES.filter(
+                            (language) =>
+                              !currentQuestion.codingChallenge
+                                ?.supportedLanguages?.length ||
+                              currentQuestion.codingChallenge.supportedLanguages.includes(
+                                language.value,
+                              ),
+                          ).map((language) => (
                             <option
                               key={language.value}
                               value={language.value}
@@ -2973,9 +3113,10 @@ const InterviewRoom = ({ initialStream = null }) => {
                         type="button"
                         className="ir-btn ir-btn-secondary"
                         onClick={handleRunCode}
+                        disabled={isRunningCode || isSubmittingAnswer}
                       >
                         <Play size={15} />
-                        Run code
+                        {isRunningCode ? "Running..." : "Run code"}
                       </button>
 
                       <span
@@ -3112,6 +3253,24 @@ const InterviewRoom = ({ initialStream = null }) => {
                   </div>
                 )}
 
+                {currentQuestion &&
+                  !currentQuestion.requiresCode &&
+                  !isListening &&
+                  !aiSpeaking && (
+                    <button
+                      type="button"
+                      className="ir-action"
+                      onClick={startListening}
+                      disabled={!speechRecognitionAvailable || isSubmittingAnswer}
+                      aria-label={
+                        userTranscript ? "Resume microphone" : "Start microphone"
+                      }
+                    >
+                      <Mic size={16} />
+                      {userTranscript ? "Resume mic" : "Start mic"}
+                    </button>
+                  )}
+
                 {isListening && (
                   <button
                     type="button"
@@ -3126,7 +3285,7 @@ const InterviewRoom = ({ initialStream = null }) => {
 
                 {!isListening &&
                   currentQuestion &&
-                  userTranscript.trim().length >= 5 && (
+                  userTranscript.trim().length > 0 && (
                     <button
                       type="button"
                       className="ir-action ir-action-submit"
@@ -3134,7 +3293,7 @@ const InterviewRoom = ({ initialStream = null }) => {
                       disabled={isSubmittingAnswer}
                     >
                       <Send size={16} />
-                      {isSubmittingAnswer ? "Saving..." : "Submit answer"}
+                      {isSubmittingAnswer ? "Saving..." : "Review & submit"}
                     </button>
                   )}
 
@@ -3216,6 +3375,35 @@ const InterviewRoom = ({ initialStream = null }) => {
                   )}
                 </div>
               </section>
+
+              {currentQuestion &&
+                !currentQuestion.requiresCode &&
+                sessionStatus === "active" && (
+                  <section className="ir-sidebar-section ir-answer-section">
+                    <label className="ir-sidebar-label" htmlFor="answer-draft">
+                      Review your answer
+                    </label>
+                    <textarea
+                      id="answer-draft"
+                      className="ir-answer-draft"
+                      value={userTranscript}
+                      onChange={(event) => {
+                        const draft = event.target.value;
+                        setUserTranscript(draft);
+                        userTranscriptRef.current = draft;
+                        transcriptAccumulatorRef.current = draft;
+                      }}
+                      placeholder="Type your answer or use the microphone. Review and edit the transcript before submitting."
+                      aria-describedby="answer-draft-hint"
+                      disabled={isSubmittingAnswer || isEnding}
+                    />
+                    <div className="ir-answer-hint" id="answer-draft-hint">
+                      {speechRecognitionAvailable
+                        ? "Your answer is not submitted automatically. You can edit it before submitting."
+                        : "Speech recognition is not available in this browser. You can type your answer here."}
+                    </div>
+                  </section>
+                )}
 
               <section className="ir-sidebar-section ir-confidence-section">
                 <div className="ir-sidebar-label">Body language confidence</div>

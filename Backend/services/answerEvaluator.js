@@ -37,7 +37,8 @@ Return ONLY valid JSON with NO markdown:
   "feedback": "Detailed paragraph of constructive feedback explaining scores",
   "isComplete": true,
   "missingPoints": ["Point not covered 1", "Point not covered 2"],
-  "needsFollowUp": false
+  "needsFollowUp": false,
+  "recommendedFollowUp": null
 }`;
 
     try {
@@ -49,8 +50,7 @@ Return ONLY valid JSON with NO markdown:
       return this._enhanceEvaluation(evaluation, question, answer);
     } catch (error) {
       console.error("Evaluation error:", error);
-      // Return basic evaluation if AI fails
-      return this._getFallbackEvaluation(answer, question);
+      throw error;
     }
   }
 
@@ -100,21 +100,55 @@ Focus on architectural thinking and problem-solving approach.`,
   }
 
   _enhanceEvaluation(evaluation, question, answer) {
-    // Ensure all required fields exist with defaults
+    const isScore = (score) =>
+      typeof score === "number" &&
+      Number.isFinite(score) &&
+      score >= 0 &&
+      score <= 100;
+    if (!evaluation || !isScore(evaluation.overallScore)) {
+      throw new Error("AI evaluation returned an invalid overall score.");
+    }
+
+    const categoryScores = evaluation.categoryScores || {};
+    for (const [name, score] of Object.entries(categoryScores)) {
+      if (!isScore(score)) {
+        throw new Error(`AI evaluation returned an invalid ${name} score.`);
+      }
+    }
+    if (
+      typeof evaluation.feedback !== "string" ||
+      !evaluation.feedback.trim() ||
+      !Array.isArray(evaluation.strengths) ||
+      !evaluation.strengths.every((item) => typeof item === "string") ||
+      !Array.isArray(evaluation.improvements) ||
+      !evaluation.improvements.every((item) => typeof item === "string") ||
+      typeof evaluation.isComplete !== "boolean" ||
+      typeof evaluation.needsFollowUp !== "boolean" ||
+      (evaluation.missingPoints !== undefined &&
+        (!Array.isArray(evaluation.missingPoints) ||
+          !evaluation.missingPoints.every((item) => typeof item === "string"))) ||
+      (evaluation.recommendedFollowUp !== undefined &&
+        evaluation.recommendedFollowUp !== null &&
+        typeof evaluation.recommendedFollowUp !== "string")
+    ) {
+      throw new Error("AI evaluation returned an invalid feedback structure.");
+    }
+
     const enhanced = {
-      overallScore: evaluation.overallScore || 0,
-      categoryScores: evaluation.categoryScores || {
-        accuracy: evaluation.overallScore || 0,
-        clarity: evaluation.overallScore || 0,
-        completeness: evaluation.overallScore || 0,
-        depth: evaluation.overallScore || 0,
+      overallScore: evaluation.overallScore,
+      categoryScores: {
+        accuracy: categoryScores.accuracy ?? evaluation.overallScore,
+        clarity: categoryScores.clarity ?? evaluation.overallScore,
+        completeness: categoryScores.completeness ?? evaluation.overallScore,
+        depth: categoryScores.depth ?? evaluation.overallScore,
       },
-      strengths: evaluation.strengths || [],
-      improvements: evaluation.improvements || [],
-      feedback: evaluation.feedback || "Evaluation completed.",
-      isComplete: evaluation.isComplete !== false,
+      strengths: evaluation.strengths,
+      improvements: evaluation.improvements,
+      feedback: evaluation.feedback.trim(),
+      isComplete: evaluation.isComplete,
       missingPoints: evaluation.missingPoints || [],
-      needsFollowUp: evaluation.needsFollowUp || false,
+      needsFollowUp: evaluation.needsFollowUp,
+      recommendedFollowUp: evaluation.recommendedFollowUp || null,
     };
 
     // Add metadata
@@ -142,72 +176,6 @@ Focus on architectural thinking and problem-solving approach.`,
     );
 
     return enhanced;
-  }
-
-  _getFallbackEvaluation(answer, question) {
-    const wordCount = answer.split(/\s+/).length;
-    const baseScore = Math.min(100, Math.max(30, wordCount * 2));
-
-    // Create more realistic score distribution
-    const score = Math.min(100, baseScore);
-    const accuracy = Math.min(
-      100,
-      Math.max(30, score - Math.floor(Math.random() * 10)),
-    );
-    const clarity = Math.min(
-      100,
-      Math.max(30, score - Math.floor(Math.random() * 10)),
-    );
-    const completeness = Math.min(
-      100,
-      Math.max(30, score - Math.floor(Math.random() * 15)),
-    );
-    const depth = Math.min(
-      100,
-      Math.max(30, score - Math.floor(Math.random() * 12)),
-    );
-
-    return {
-      overallScore: score,
-      categoryScores: {
-        accuracy,
-        clarity,
-        completeness,
-        depth,
-      },
-      strengths:
-        wordCount > 30
-          ? [
-              "Attempted the question with reasonable detail",
-              "Provided structured response",
-            ]
-          : ["Provided a response"],
-      improvements: [
-        "Provide more specific details and examples",
-        "Elaborate on key points",
-        "Consider edge cases or alternatives",
-      ],
-      feedback:
-        wordCount > 50
-          ? "Your answer shows understanding. Consider elaborating with specific examples and more technical depth."
-          : "Your answer is brief. Try to provide more detailed explanations with concrete examples.",
-      isComplete: wordCount > 50,
-      missingPoints:
-        wordCount < 50
-          ? ["More specific examples", "Deeper technical details"]
-          : [],
-      needsFollowUp: wordCount < 30,
-      weightedScore: score,
-      metadata: {
-        evaluatedAt: new Date(),
-        fallback: true,
-        wordCount,
-        questionType: question.type,
-        questionId: question.questionId,
-        difficulty: question.difficulty,
-        answerLength: answer.length,
-      },
-    };
   }
 
   async evaluateInterview(interview) {

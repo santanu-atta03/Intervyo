@@ -981,6 +981,14 @@ class InterviewController {
       }
 
       // Use findOneAndUpdate with atomic operation
+      const startedAt = new Date();
+      const durationMinutes = Math.max(
+        1,
+        Number(interview.config.duration) || 30,
+      );
+      const deadlineAt = new Date(
+        startedAt.getTime() + durationMinutes * 60 * 1000,
+      );
       const updatedInterview = await Interview.findOneAndUpdate(
         {
           _id: interviewId,
@@ -999,7 +1007,8 @@ class InterviewController {
               },
             ],
             status: "in-progress",
-            startTime: new Date(),
+            startTime: startedAt,
+            deadlineAt,
             "performance.totalQuestions": questions.length,
             "performance.questionsAnswered": 0,
             "performance.questionsSkipped": 0,
@@ -1049,7 +1058,11 @@ class InterviewController {
       interviewStarted = true;
 
       // Calculate time remaining
-      const timeRemaining = updatedInterview.config.duration * 60;
+      const serverTime = new Date();
+      const timeRemaining = Math.max(
+        0,
+        Math.ceil((deadlineAt - serverTime) / 1000),
+      );
 
       res.json({
         success: true,
@@ -1071,6 +1084,8 @@ class InterviewController {
           },
           totalQuestions: questions.length,
           timeRemaining,
+          deadlineAt,
+          serverTime,
           status: updatedInterview.status,
           performance: updatedInterview.performance, // ADD THIS
           progress: {
@@ -1147,6 +1162,26 @@ class InterviewController {
         return res.status(404).json({
           success: false,
           message: "Interview not found",
+        });
+      }
+
+      if (interview.status !== "in-progress") {
+        return res.status(409).json({
+          success: false,
+          message: "This interview is not accepting answers.",
+        });
+      }
+
+      const deadlineAt =
+        interview.deadlineAt ||
+        new Date(
+          (interview.startTime || interview.createdAt).getTime() +
+            Math.max(1, Number(interview.config.duration) || 30) * 60 * 1000,
+        );
+      if (Date.now() >= deadlineAt.getTime()) {
+        return res.status(409).json({
+          success: false,
+          message: "The interview deadline has passed.",
         });
       }
 
@@ -1393,6 +1428,26 @@ Be encouraging but honest. Provide specific, actionable feedback.`,
         return res.status(404).json({
           success: false,
           message: "Interview not found",
+        });
+      }
+
+      if (interview.status !== "in-progress") {
+        return res.status(409).json({
+          success: false,
+          message: "This interview is not accepting answers.",
+        });
+      }
+
+      const deadlineAt =
+        interview.deadlineAt ||
+        new Date(
+          (interview.startTime || interview.createdAt).getTime() +
+            Math.max(1, Number(interview.config.duration) || 30) * 60 * 1000,
+        );
+      if (Date.now() >= deadlineAt.getTime()) {
+        return res.status(409).json({
+          success: false,
+          message: "The interview deadline has passed.",
         });
       }
 
@@ -2202,6 +2257,7 @@ Be encouraging but honest. Provide specific, actionable feedback.`,
             hints,
             tags,
             metadata,
+            codingChallenge,
           }) => ({
             questionId,
             question,
@@ -2210,6 +2266,7 @@ Be encouraging but honest. Provide specific, actionable feedback.`,
             hints,
             tags,
             metadata,
+            codingChallenge,
           }),
         ),
         answers: [],
@@ -2235,18 +2292,38 @@ Be encouraging but honest. Provide specific, actionable feedback.`,
       const { interviewId } = req.params;
       const userId = req.user.id;
 
-      const session = await InterviewSession.findOne({ interviewId, userId });
+      const [session, interview] = await Promise.all([
+        InterviewSession.findOne({ interviewId, userId }),
+        Interview.findOne({ _id: interviewId, userId }),
+      ]);
 
-      if (!session) {
+      if (!session || !interview) {
         return res.status(404).json({
           success: false,
           message: "Session not found",
         });
       }
 
+      const deadlineAt =
+        interview.deadlineAt ||
+        new Date(
+          (interview.startTime || interview.createdAt).getTime() +
+            Math.max(1, Number(interview.config.duration) || 30) * 60 * 1000,
+        );
+      const serverTime = new Date();
+      const timeRemaining =
+        interview.status === "in-progress"
+          ? Math.max(0, Math.ceil((deadlineAt.getTime() - serverTime.getTime()) / 1000))
+          : 0;
+
       res.json({
         success: true,
-        data: session,
+        data: {
+          ...session.toObject(),
+          deadlineAt,
+          serverTime,
+          timeRemaining,
+        },
       });
     } catch (error) {
       console.error("Get interview session error:", error);

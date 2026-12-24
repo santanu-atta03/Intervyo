@@ -615,15 +615,6 @@ const calculateGrade = (score) => {
   return "F";
 };
 
-const calculatePercentile = (score) => {
-  if (score >= 90) return 95;
-  if (score >= 80) return 85;
-  if (score >= 70) return 70;
-  if (score >= 60) return 55;
-  if (score >= 50) return 40;
-  return 25;
-};
-
 const generateImprovementGoals = (improvements, timeframe) => {
   if (!improvements?.length) return [];
 
@@ -742,6 +733,9 @@ const transformResultsData = (response) => {
   const technicalScore =
     session?.technicalScore ?? feedback?.technicalScore ?? 0;
 
+  const codingScore =
+    session?.codingScore ?? feedback?.codingScore ?? 0;
+
   const communicationScore =
     session?.communicationScore ?? feedback?.communicationScore ?? 0;
 
@@ -753,7 +747,7 @@ const transformResultsData = (response) => {
       summary: {
         overallScore,
         grade: calculateGrade(overallScore),
-        percentile: calculatePercentile(overallScore),
+        percentile: null,
         passed,
         totalQuestions,
         questionsAnswered: answeredEvaluations.length,
@@ -783,15 +777,15 @@ const transformResultsData = (response) => {
         },
         communication: {
           score: communicationScore * 10,
-          clarity: communicationScore * 10,
-          articulation: Math.max(0, communicationScore * 10 - 5),
-          confidence: communicationScore * 10,
         },
         problemSolving: {
           score: problemSolvingScore * 10,
-          analyticalThinking: problemSolvingScore * 10,
-          creativity: Math.min(100, problemSolvingScore * 10 + 5),
-          efficiency: Math.max(0, problemSolvingScore * 10 - 3),
+        },
+        coding: {
+          score: codingScore * 10,
+          questionsAnswered: answeredEvaluations.filter(
+            (question) => question.category === "coding",
+          ).length,
         },
       },
 

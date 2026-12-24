@@ -57,6 +57,24 @@ const InterviewSchema = new mongoose.Schema({
             maxHints: Number,
             skippable: Boolean,
           },
+          codingChallenge: {
+            constraints: [String],
+            supportedLanguages: [String],
+            starterCode: mongoose.Schema.Types.Mixed,
+            examples: [
+              {
+                input: String,
+                output: String,
+                explanation: String,
+              },
+            ],
+            visibleTestCases: [
+              {
+                input: String,
+                expectedOutput: String,
+              },
+            ],
+          },
         },
       ],
       answers: [
@@ -150,6 +168,7 @@ const InterviewSchema = new mongoose.Schema({
       technical: { type: Number, default: 0, min: 0, max: 100 },
       communication: { type: Number, default: 0, min: 0, max: 100 },
       problemSolving: { type: Number, default: 0, min: 0, max: 100 },
+      coding: { type: Number, default: 0, min: 0, max: 100 },
       confidence: { type: Number, default: 0, min: 0, max: 100 },
     },
     percentile: { type: Number, default: 0, min: 0, max: 100 },
@@ -217,6 +236,10 @@ const InterviewSchema = new mongoose.Schema({
         analyticalThinking: { type: Number, default: 0 },
         creativity: { type: Number, default: 0 },
         efficiency: { type: Number, default: 0 },
+      },
+      coding: {
+        score: { type: Number, default: 0, min: 0, max: 100 },
+        questionsAnswered: { type: Number, default: 0 },
       },
     },
 
@@ -333,9 +356,15 @@ const InterviewSchema = new mongoose.Schema({
       validUntil: Date,
       shareableLink: String,
       verificationCode: String,
+      userName: String,
+      interviewType: String,
+      domain: String,
+      score: Number,
+      grade: String,
     },
   },
   startTime: Date,
+  deadlineAt: Date,
   endTime: Date,
   totalDuration: Number,
   createdAt: { type: Date, default: Date.now },

@@ -1080,7 +1080,6 @@ import Interview from "../models/Interview.model.js";
 import jwt from "jsonwebtoken";
 import User from "../models/User.model.js";
 import { calculateAge, getMinimumUserAge } from "../utils/ageVerification.js";
-import { evaluateAnswer } from "../config/openai.js";
 import { textToSpeech } from "../config/elevenlabs.js";
 import answerEvaluator from "../services/answerEvaluator.js";
 import {
@@ -1091,6 +1090,10 @@ import {
   checkAndAwardBadges,
   updateUserStreak,
 } from "../services/gamification.service.js";
+import {
+  CodeExecutionUnavailableError,
+  executeQuestionCode,
+} from "../services/codeExecution.service.js";
 
 // ============================================
 // ACTIVE SESSIONS TRACKING
@@ -1099,7 +1102,75 @@ const activeSessions = new Map(); // sessionId -> question plan and progress
 const questionTimers = new Map(); // sessionId -> timer
 const performanceCache = new Map(); // sessionId -> performance stats
 const socketToSession = new Map(); // socket.id -> sessionId
+const codeRunTimestamps = new Map();
 const SPEECH_TIMEOUT_MS = 8000;
+const CODE_RUNS_PER_MINUTE = 8;
+let deadlineSweepTimer = null;
+
+function assertCodeRunRateLimit(userId) {
+  const now = Date.now();
+  const recentRuns = (codeRunTimestamps.get(userId) || []).filter(
+    (timestamp) => now - timestamp < 60_000,
+  );
+  if (recentRuns.length >= CODE_RUNS_PER_MINUTE) {
+    codeRunTimestamps.set(userId, recentRuns);
+    throw new Error("Code execution rate limit reached. Try again shortly.");
+  }
+  recentRuns.push(now);
+  codeRunTimestamps.set(userId, recentRuns);
+}
+
+async function finalizeExpiredInterviews() {
+  const now = new Date();
+  const expiredInterviews = await Interview.find({
+    status: "in-progress",
+    $expr: {
+      $lte: [
+        {
+          $ifNull: [
+            "$deadlineAt",
+            {
+              $add: [
+                "$startTime",
+                { $multiply: [{ $ifNull: ["$config.duration", 30] }, 60_000] },
+              ],
+            },
+          ],
+        },
+        now,
+      ],
+    },
+  }).select("_id userId startTime createdAt config deadlineAt");
+
+  for (const interview of expiredInterviews) {
+    const deadlineAt = getInterviewDeadline(interview);
+    const finishedInterview = await Interview.findOneAndUpdate(
+      { _id: interview._id, status: "in-progress" },
+      {
+        $set: {
+          status: "completed",
+          deadlineAt,
+          endTime: now,
+          totalDuration: interview.startTime
+            ? Math.max(0, Math.floor((now - interview.startTime) / 1000))
+            : 0,
+        },
+      },
+      { new: true },
+    );
+    if (finishedInterview) {
+      await InterviewSession.findOneAndUpdate(
+        {
+          interviewId: interview._id,
+          userId: interview.userId,
+          sessionStatus: "active",
+        },
+        { $set: { sessionStatus: "completed" } },
+        { new: true },
+      );
+    }
+  }
+}
 
 function withTimeout(promise, timeoutMs, message) {
   let timeoutId;
@@ -1119,8 +1190,178 @@ function clearQuestionTimers(sessionId) {
   }
 }
 
+function getInterviewDeadline(interview) {
+  if (interview.deadlineAt) return new Date(interview.deadlineAt);
+
+  const startedAt = interview.startTime || interview.createdAt || Date.now();
+  const durationMinutes = Math.max(1, Number(interview.config?.duration) || 30);
+  return new Date(new Date(startedAt).getTime() + durationMinutes * 60 * 1000);
+}
+
+async function claimQuestionSubmission(
+  sessionId,
+  userId,
+  questionIndex,
+  idempotencyKey,
+) {
+  const claimedAt = new Date();
+  const claimFilter = {
+    _id: sessionId,
+    userId,
+    "questionEvaluations.questionNumber": { $ne: questionIndex + 1 },
+    submissionLocks: {
+      $not: { $elemMatch: { questionIndex, status: "processing" } },
+    },
+  };
+  const lock = {
+    questionIndex,
+    idempotencyKey,
+    status: "processing",
+    claimedAt,
+  };
+
+  let session = await InterviewSession.findOneAndUpdate(
+    claimFilter,
+    { $push: { submissionLocks: lock } },
+    { new: true },
+  );
+  if (session) return { session, claimed: true };
+
+  const staleBefore = new Date(claimedAt.getTime() - 5 * 60 * 1000);
+  session = await InterviewSession.findOneAndUpdate(
+    {
+      _id: sessionId,
+      userId,
+      "questionEvaluations.questionNumber": { $ne: questionIndex + 1 },
+      submissionLocks: {
+        $elemMatch: {
+          questionIndex,
+          status: "processing",
+          claimedAt: { $lt: staleBefore },
+        },
+      },
+    },
+    {
+      $set: {
+        "submissionLocks.$.idempotencyKey": idempotencyKey,
+        "submissionLocks.$.claimedAt": claimedAt,
+      },
+    },
+    { new: true },
+  );
+  if (session) return { session, claimed: true };
+
+  session = await InterviewSession.findOne({ _id: sessionId, userId });
+  const evaluation = session?.questionEvaluations?.find(
+    (item) => item.questionNumber === questionIndex + 1,
+  );
+  const activeLock = session?.submissionLocks?.find(
+    (item) =>
+      item.questionIndex === questionIndex && item.status === "processing",
+  );
+
+  return {
+    session,
+    claimed: false,
+    completed: Boolean(evaluation),
+    processing: Boolean(activeLock),
+  };
+}
+
+async function releaseQuestionSubmission(
+  sessionId,
+  userId,
+  questionIndex,
+  idempotencyKey,
+) {
+  await InterviewSession.findOneAndUpdate(
+    { _id: sessionId, userId },
+    {
+      $pull: {
+        submissionLocks: { questionIndex, idempotencyKey },
+      },
+    },
+    { new: true },
+  );
+}
+
 function getInterviewQuestions(interview) {
   return (interview.rounds || []).flatMap((round) => round.questions || []);
+}
+
+async function addAdaptiveFollowUp(session, sourceQuestion, evaluation) {
+  const maximumFollowUps = 2;
+  const followUpText = evaluation.recommendedFollowUp?.trim();
+  if (
+    !evaluation.needsFollowUp ||
+    !followUpText ||
+    followUpText.length < 12 ||
+    followUpText.length > 400 ||
+    session.adaptiveFollowUpsAsked >= maximumFollowUps ||
+    sourceQuestion.type === "coding"
+  ) {
+    return false;
+  }
+
+  const alreadyAsked = (session.conversation || []).some(
+    (message) =>
+      message.type === "question" &&
+      message.content.trim().toLowerCase() === followUpText.toLowerCase(),
+  );
+  if (alreadyAsked) return false;
+
+  const sourceRound = (session.interviewId.rounds || []).find((round) =>
+    round.questions?.some(
+      (question) => question.questionId === sourceQuestion.questionId,
+    ),
+  );
+  if (!sourceRound) return false;
+
+  const localIndex = sourceRound.questions.findIndex(
+    (question) => question.questionId === sourceQuestion.questionId,
+  );
+  const score = Number(evaluation.overallScore) || 0;
+  const difficultyOrder = ["easy", "medium", "hard", "expert"];
+  const currentDifficulty = sourceQuestion.difficulty || "medium";
+  const difficultyIndex = Math.max(
+    0,
+    difficultyOrder.indexOf(currentDifficulty),
+  );
+  const nextDifficulty =
+    score >= 85
+      ? difficultyOrder[Math.min(difficultyOrder.length - 1, difficultyIndex + 1)]
+      : score < 50
+        ? difficultyOrder[Math.max(0, difficultyIndex - 1)]
+        : currentDifficulty;
+  const followUp = {
+    questionId: `adaptive_${session._id}_${Date.now()}`,
+    question: followUpText,
+    type: sourceQuestion.type,
+    difficulty: nextDifficulty,
+    expectedAnswer: "",
+    hints: [],
+    tags: sourceQuestion.tags || [],
+    evaluationCriteria: sourceQuestion.evaluationCriteria || [
+      "Relevance",
+      "Accuracy",
+      "Clarity",
+    ],
+    metadata: {
+      timeLimit: sourceQuestion.metadata?.timeLimit || 180,
+      maxHints: 0,
+      skippable: false,
+    },
+  };
+  sourceRound.questions.splice(localIndex + 1, 0, followUp);
+  session.adaptiveFollowUpsAsked =
+    (session.adaptiveFollowUpsAsked || 0) + 1;
+  session.stats.totalQuestions = getInterviewQuestions(
+    session.interviewId,
+  ).length;
+  session.interviewId.performance.totalQuestions =
+    session.stats.totalQuestions;
+  await Promise.all([session.save(), session.interviewId.save()]);
+  return true;
 }
 
 function getQuestionPlan(interview) {
@@ -1292,7 +1533,8 @@ async function askNextQuestion(socket, session, interview, io) {
     activeSessions.set(session._id.toString(), sessionData);
 
     const questionMsg = nextQuestion.question;
-    const requiresCode = false;
+    const requiresCode =
+      nextQuestion.type === "coding" || nextQuestion.requiresCode === true;
 
     await sendAIMessage(
       socket,
@@ -1302,6 +1544,7 @@ async function askNextQuestion(socket, session, interview, io) {
         questionType: nextCategory,
         questionIndex,
         requiresCode,
+        codingChallenge: nextQuestion.codingChallenge || null,
         timestamp: new Date(),
       },
       io,
@@ -1314,6 +1557,7 @@ async function askNextQuestion(socket, session, interview, io) {
       questionCategory: nextCategory,
       questionIndex,
       requiresCode,
+      codingChallenge: nextQuestion.codingChallenge || null,
       timestamp: new Date(),
     });
     await session.save();
@@ -1342,6 +1586,18 @@ function determineNextCategory(sessionData) {
 
 async function completeInterview(socket, session, interview, io) {
   try {
+    if (interview.status !== "completed") {
+      interview.status = "completed";
+      interview.endTime = new Date();
+      interview.totalDuration = interview.startTime
+        ? Math.max(
+            0,
+            Math.floor((interview.endTime - interview.startTime) / 1000),
+          )
+        : 0;
+      await interview.save();
+    }
+
     if (session.sessionStatus === "completed") {
       socket.emit("interview-ended", {
         sessionId: session._id,
@@ -1397,49 +1653,21 @@ async function completeInterview(socket, session, interview, io) {
   }
 }
 
-function getFallbackEvaluation(answer) {
-  const wordCount = answer.split(" ").length;
-  const hasExample = /example|instance|case|experience/i.test(answer);
-  const hasTechnical = /function|class|method|algorithm|data|system/i.test(
-    answer,
-  );
-
-  let score = 5;
-  if (wordCount > 30) score += 1;
-  if (wordCount > 60) score += 1;
-  if (hasExample) score += 1;
-  if (hasTechnical) score += 1;
-
-  return {
-    review: "Your answer covers the key points well.",
-    score: Math.min(score, 10),
-    strength: "Clear communication",
-    improvement: "Consider adding more specific examples",
-  };
-}
-
-function getFallbackCodeEvaluation(code, language) {
-  const lines = code.split("\n").length;
-  const hasComments = /\/\/|\/\*|\#/.test(code);
-  const hasErrorHandling = /try|catch|except|error/i.test(code);
-
-  let score = 6;
-  if (lines > 10) score += 1;
-  if (hasComments) score += 1;
-  if (hasErrorHandling) score += 1;
-
-  return {
-    review: `Your ${language} solution is well-structured.`,
-    score: Math.min(score, 10),
-    strength: "Clean code structure",
-    improvement: "Consider edge cases",
-  };
-}
-
 // ============================================
 // MAIN SOCKET HANDLER
 // ============================================
 export default (io) => {
+  if (process.env.NODE_ENV !== "test" && !deadlineSweepTimer) {
+    const sweep = () => {
+      finalizeExpiredInterviews().catch((error) => {
+        console.error("Interview deadline sweep failed:", error.message);
+      });
+    };
+    deadlineSweepTimer = setInterval(sweep, 60_000);
+    deadlineSweepTimer.unref?.();
+    setTimeout(sweep, 10_000).unref?.();
+  }
+
   io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
@@ -1515,6 +1743,7 @@ export default (io) => {
           await InterviewSession.findOne({
             _id: sessionId,
             userId: socket.data.userId,
+            interviewId,
           }).populate("interviewId");
 
         if (!session || !interview) {
@@ -1523,6 +1752,25 @@ export default (io) => {
         }
 
         const plan = getQuestionPlan(interview);
+        const deadlineAt = getInterviewDeadline(interview);
+        const serverTime = new Date();
+        const timeRemaining = Math.max(
+          0,
+          Math.ceil((deadlineAt.getTime() - serverTime.getTime()) / 1000),
+        );
+        const interviewExpired =
+          timeRemaining <= 0 || interview.status !== "in-progress";
+        socket.emit("interview-state", {
+          status: interviewExpired ? "completed" : "active",
+          deadlineAt,
+          serverTime,
+          timeRemaining,
+        });
+        if (interviewExpired) {
+          await completeInterview(socket, session, interview, io);
+          return;
+        }
+
         const evaluations = session.questionEvaluations || [];
         if (plan.totalQuestions === 0) {
           socket.emit("error", {
@@ -1597,7 +1845,9 @@ export default (io) => {
             message: pendingQuestion.content,
             questionType: questionCategory,
             questionIndex,
-            requiresCode: false,
+            requiresCode: questionCategory === "coding",
+            codingChallenge:
+              questions[questionIndex]?.codingChallenge || null,
           });
           questionTimers.set(`${sessionId}-${questionIndex}`, Date.now());
           return;
@@ -1615,14 +1865,23 @@ export default (io) => {
     // =====================================
     socket.on(
       "candidate-answer",
-      async ({ sessionId, answer, questionIndex }, acknowledge) => {
+      async (
+        { sessionId, interviewId, answer, questionIndex, idempotencyKey },
+        acknowledge,
+      ) => {
+        let submissionClaimed = false;
+        const submissionKey =
+          typeof idempotencyKey === "string" && idempotencyKey.length <= 128
+            ? idempotencyKey
+            : `${socket.id}:${questionIndex}:${Date.now()}`;
         try {
           console.log("💬 Processing answer for question", questionIndex);
 
-          const session =
+          let session =
             await InterviewSession.findOne({
               _id: sessionId,
               userId: socket.data.userId,
+              interviewId,
             }).populate("interviewId");
           if (!session) {
             socket.emit("error", { message: "Session not found" });
@@ -1630,8 +1889,41 @@ export default (io) => {
             return;
           }
 
+          if (
+            session.sessionStatus !== "active" ||
+            session.interviewId.status !== "in-progress"
+          ) {
+            acknowledge?.({
+              success: false,
+              message: "This interview is no longer accepting answers.",
+            });
+            return;
+          }
+
+          if (Date.now() >= getInterviewDeadline(session.interviewId).getTime()) {
+            await completeInterview(
+              socket,
+              session,
+              session.interviewId,
+              io,
+            );
+            acknowledge?.({
+              success: false,
+              message: "The interview deadline has passed.",
+            });
+            return;
+          }
+
           if (typeof answer !== "string" || !answer.trim()) {
             acknowledge?.({ success: false, message: "Answer cannot be empty." });
+            return;
+          }
+
+          if (!Number.isInteger(questionIndex)) {
+            acknowledge?.({
+              success: false,
+              message: "The submitted answer does not match an interview question.",
+            });
             return;
           }
 
@@ -1661,6 +1953,26 @@ export default (io) => {
             });
             return;
           }
+
+          const claim = await claimQuestionSubmission(
+            sessionId,
+            socket.data.userId,
+            questionIndex,
+            submissionKey,
+          );
+          if (!claim.claimed) {
+            acknowledge?.({
+              success: Boolean(claim.completed),
+              duplicate: true,
+              message: claim.processing
+                ? "This answer is already being evaluated."
+                : "This question has already been submitted.",
+            });
+            return;
+          }
+          submissionClaimed = true;
+          session = claim.session;
+          await session.populate("interviewId");
 
           socket.emit("ai-status", {
             status: "processing",
@@ -1702,6 +2014,10 @@ export default (io) => {
             difficulty: details.difficulty,
             strengths: evaluation.strengths || [],
             improvements: evaluation.improvements || [],
+            categoryScores: evaluation.categoryScores || {},
+            missingPoints: evaluation.missingPoints || [],
+            needsFollowUp: evaluation.needsFollowUp || false,
+            recommendedFollowUp: evaluation.recommendedFollowUp || "",
             timeSpent: timeTaken,
             timestamp: new Date(),
           };
@@ -1720,11 +2036,6 @@ export default (io) => {
           session.stats.averageResponseTime = Math.round(
             session.stats.totalTimeSpent / session.stats.questionsAnswered,
           );
-
-          updatePerformanceMetrics(sessionId, {
-            score: scoreOutOfTen,
-            category: questionCategory,
-          });
 
           const sourceRound = (session.interviewId.rounds || []).find((round) =>
             round.questions?.some(
@@ -1803,7 +2114,23 @@ export default (io) => {
             await session.interviewId.save();
           }
 
+          const lock = session.submissionLocks?.find(
+            (item) =>
+              item.questionIndex === questionIndex &&
+              item.idempotencyKey === submissionKey,
+          );
+          if (lock) lock.status = "completed";
           await session.save();
+          submissionClaimed = false;
+          updatePerformanceMetrics(sessionId, {
+            score: scoreOutOfTen,
+            category: questionCategory,
+          });
+          await addAdaptiveFollowUp(
+            session,
+            sourceQuestion,
+            evaluation,
+          );
           acknowledge?.({ success: true });
           socket.emit("performance-update", getPerformanceStats(sessionId));
 
@@ -1856,6 +2183,14 @@ export default (io) => {
             );
           }
         } catch (error) {
+          if (submissionClaimed) {
+            await releaseQuestionSubmission(
+              sessionId,
+              socket.data.userId,
+              questionIndex,
+              submissionKey,
+            );
+          }
           console.error("❌ Answer processing error:", error);
           acknowledge?.({
             success: false,
@@ -1869,19 +2204,116 @@ export default (io) => {
       },
     );
 
+    socket.on(
+      "run-code",
+      async ({ sessionId, interviewId, questionIndex, code, language }, acknowledge) => {
+        try {
+          const session = await InterviewSession.findOne({
+            _id: sessionId,
+            userId: socket.data.userId,
+            interviewId,
+          }).populate("interviewId");
+          if (!session) {
+            acknowledge?.({ success: false, message: "Session not found" });
+            return;
+          }
+
+          const questions = getInterviewQuestions(session.interviewId);
+          const question = questions[questionIndex];
+          const askedQuestions = (session.conversation || []).filter(
+            (message) => message.type === "question",
+          );
+          if (
+            !Number.isInteger(questionIndex) ||
+            !question ||
+            question.type !== "coding" ||
+            questionIndex !== askedQuestions.length - 1
+          ) {
+            acknowledge?.({
+              success: false,
+              message: "The code does not match the active coding question.",
+            });
+            return;
+          }
+
+          if (
+            session.sessionStatus !== "active" ||
+            session.interviewId.status !== "in-progress" ||
+            Date.now() >= getInterviewDeadline(session.interviewId).getTime()
+          ) {
+            acknowledge?.({
+              success: false,
+              message: "This interview is no longer accepting code.",
+            });
+            return;
+          }
+
+          assertCodeRunRateLimit(socket.data.userId);
+          const execution = await executeQuestionCode({
+            question,
+            code,
+            language,
+          });
+          if (!session.codeSubmissions) session.codeSubmissions = [];
+          session.codeSubmissions.push({
+            questionId: question.questionId,
+            question: question.question,
+            code,
+            language,
+            executionStatus: execution.executionStatus,
+            stdout: execution.stdout,
+            stderr: execution.stderr,
+            testsPassed: execution.testsPassed,
+            totalTests: execution.totalTests,
+          });
+          await session.save();
+
+          acknowledge?.({
+            success: true,
+            data: execution,
+          });
+        } catch (error) {
+          console.error("Code execution failed:", error.message);
+          acknowledge?.({
+            success: false,
+            message:
+              error instanceof CodeExecutionUnavailableError
+                ? error.message
+                : error.message || "Code execution failed.",
+          });
+        }
+      },
+    );
+
     // =====================================
     // CODE SUBMISSION
     // =====================================
     socket.on(
       "submit-code",
-      async ({ sessionId, question, code, language }, acknowledge) => {
+      async (
+        {
+          sessionId,
+          interviewId,
+          questionIndex,
+          code,
+          language,
+          idempotencyKey,
+        },
+        acknowledge,
+      ) => {
+        let submissionClaimed = false;
+        const submissionKey =
+          typeof idempotencyKey === "string" && idempotencyKey.length <= 128
+            ? idempotencyKey
+            : `${socket.id}:${questionIndex}:${Date.now()}`;
         try {
           console.log("💻 Code submission received");
 
-          const session =
+          let session =
             await InterviewSession.findOne({
               _id: sessionId,
               userId: socket.data.userId,
+              interviewId,
             }).populate("interviewId");
           if (!session) {
             socket.emit("error", { message: "Session not found" });
@@ -1889,14 +2321,75 @@ export default (io) => {
             return;
           }
 
+          if (
+            session.sessionStatus !== "active" ||
+            session.interviewId.status !== "in-progress"
+          ) {
+            acknowledge?.({
+              success: false,
+              message: "This interview is no longer accepting code.",
+            });
+            return;
+          }
+          if (Date.now() >= getInterviewDeadline(session.interviewId).getTime()) {
+            await completeInterview(
+              socket,
+              session,
+              session.interviewId,
+              io,
+            );
+            acknowledge?.({
+              success: false,
+              message: "The interview deadline has passed.",
+            });
+            return;
+          }
+
+          const questions = getInterviewQuestions(session.interviewId);
+          const sourceQuestion = questions[questionIndex];
+          const askedQuestions = (session.conversation || []).filter(
+            (message) => message.type === "question",
+          );
+          if (
+            !Number.isInteger(questionIndex) ||
+            !sourceQuestion ||
+            sourceQuestion.type !== "coding" ||
+            questionIndex !== askedQuestions.length - 1
+          ) {
+            acknowledge?.({
+              success: false,
+              message: "The submitted code does not match the active coding question.",
+            });
+            return;
+          }
+
+          assertCodeRunRateLimit(socket.data.userId);
+          const claim = await claimQuestionSubmission(
+            sessionId,
+            socket.data.userId,
+            questionIndex,
+            submissionKey,
+          );
+          if (!claim.claimed) {
+            acknowledge?.({
+              success: Boolean(claim.completed),
+              duplicate: true,
+              message: claim.processing
+                ? "This code is already being evaluated."
+                : "This question has already been submitted.",
+            });
+            return;
+          }
+          submissionClaimed = true;
+          session = claim.session;
+          await session.populate("interviewId");
+
           socket.emit("ai-status", {
             status: "processing",
             message: "Reviewing your code...",
           });
 
           const details = getInterviewDetails(session.interviewId);
-          const context = `Role: ${details.role}, Language: ${language}`;
-          const questionIndex = session.questionEvaluations.length;
           const questionTimerKey = `${sessionId}-${questionIndex}`;
           const questionTimer = questionTimers.get(questionTimerKey);
           questionTimers.delete(questionTimerKey);
@@ -1904,40 +2397,136 @@ export default (io) => {
             ? Math.floor((Date.now() - questionTimer) / 1000)
             : 0;
 
-          let evaluation;
-          try {
-            evaluation = await evaluateAnswer(
-              question,
-              `Code implementation in ${language}:\n\n${code}`,
-              context,
-              code,
-            );
-          } catch (error) {
-            evaluation = getFallbackCodeEvaluation(code, language);
-          }
+          const execution = await executeQuestionCode({
+            question: sourceQuestion,
+            code,
+            language,
+            includeHidden: true,
+          });
+          const evaluation = await answerEvaluator.evaluateAnswer(
+            sourceQuestion,
+            `Candidate code (${language}):\n${code}\n\nExecution status: ${execution.executionStatus}\nAutomated tests passed: ${execution.testsPassed ?? "not configured"} of ${execution.totalTests}`,
+            {
+              role: details.role,
+              difficulty: details.difficulty,
+              domain: session.interviewId.config?.domain,
+              specialization: session.interviewId.config?.subDomain,
+              executionStatus: execution.executionStatus,
+              testsPassed: execution.testsPassed,
+              totalTests: execution.totalTests,
+            },
+          );
+          const qualitativeScore = Math.max(
+            0,
+            Math.min(100, Number(evaluation.overallScore) || 0),
+          );
+          const combinedScore =
+            execution.totalTests > 0
+              ? Math.round(
+                  (execution.testsPassed / execution.totalTests) * 70 +
+                    qualitativeScore * 0.3,
+                )
+              : qualitativeScore;
+          const scoreOutOfTen = Math.round(combinedScore / 10);
 
-          session.questionEvaluations.push({
+          const questionEval = {
             questionNumber: questionIndex + 1,
-            question: question,
+            question: sourceQuestion.question,
             userAnswer: `Code in ${language}`,
-            score: evaluation.score,
-            feedback: evaluation.review,
+            score: scoreOutOfTen,
+            feedback: `${evaluation.feedback} Automated tests: ${execution.testsPassed ?? "not configured"} of ${execution.totalTests} passed.`,
             category: "coding",
             difficulty: details.difficulty,
             codeSubmitted: code,
             timeSpent,
-            strengths: evaluation.strength ? [evaluation.strength] : [],
-            improvements: evaluation.improvement
-              ? [evaluation.improvement]
-              : [],
+            strengths: evaluation.strengths || [],
+            improvements: evaluation.improvements || [],
+            categoryScores: evaluation.categoryScores || {},
+            missingPoints: evaluation.missingPoints || [],
+            needsFollowUp: evaluation.needsFollowUp || false,
+            recommendedFollowUp: evaluation.recommendedFollowUp || "",
+            timestamp: new Date(),
+          };
+          session.questionEvaluations.push(questionEval);
+          session.conversation.push({
+            role: "user",
+            content: `Code submitted in ${language}`,
+            type: "answer",
             timestamp: new Date(),
           });
-
+          if (!session.codeSubmissions) session.codeSubmissions = [];
+          session.codeSubmissions.push({
+            questionId: sourceQuestion.questionId,
+            question: sourceQuestion.question,
+            code,
+            language,
+            executionStatus: execution.executionStatus,
+            stdout: execution.stdout,
+            stderr: execution.stderr,
+            testsPassed: execution.testsPassed,
+            totalTests: execution.totalTests,
+            score: combinedScore,
+            feedback: evaluation.feedback,
+          });
+          if (!session.stats) session.stats = {};
+          session.stats.questionsAnswered = session.questionEvaluations.length;
+          session.stats.totalTimeSpent =
+            (session.stats.totalTimeSpent || 0) + timeSpent;
+          session.stats.averageResponseTime = Math.round(
+            session.stats.totalTimeSpent / session.stats.questionsAnswered,
+          );
+          const lock = session.submissionLocks?.find(
+            (item) =>
+              item.questionIndex === questionIndex &&
+              item.idempotencyKey === submissionKey,
+          );
+          if (lock) lock.status = "completed";
           await session.save();
+          submissionClaimed = false;
+
+          const sourceRound = (session.interviewId.rounds || []).find((round) =>
+            round.questions?.some(
+              (candidateQuestion) =>
+                candidateQuestion.questionId === sourceQuestion.questionId,
+            ),
+          );
+          if (sourceRound) {
+            sourceRound.answers.push({
+              questionId: sourceQuestion.questionId,
+              answer: `Code in ${language}`,
+              timeTaken: timeSpent,
+              hintsUsed: 0,
+              skipped: false,
+              evaluation: {
+                score: combinedScore,
+                feedback: questionEval.feedback,
+                strengths: questionEval.strengths,
+                improvements: questionEval.improvements,
+                categoryScores: evaluation.categoryScores || {},
+                isComplete: evaluation.isComplete !== false,
+                missingPoints: evaluation.missingPoints || [],
+                needsFollowUp: evaluation.needsFollowUp || false,
+                weightedScore: combinedScore,
+              },
+              timestamp: new Date(),
+            });
+            const completedAnswers = sourceRound.answers.filter(
+              (item) => !item.skipped && item.evaluation,
+            );
+            session.interviewId.performance.questionsAnswered =
+              (session.interviewId.performance.questionsAnswered || 0) + 1;
+            session.interviewId.performance.overallScore = Math.round(
+              completedAnswers.reduce(
+                (sum, item) => sum + (item.evaluation.score || 0),
+                0,
+              ) / completedAnswers.length,
+            );
+            await session.interviewId.save();
+          }
           acknowledge?.({ success: true });
 
           updatePerformanceMetrics(sessionId, {
-            score: evaluation.score,
+            score: scoreOutOfTen,
             category: "coding",
           });
 
@@ -1961,10 +2550,21 @@ export default (io) => {
             }
           }, 800);
         } catch (error) {
+          if (submissionClaimed) {
+            await releaseQuestionSubmission(
+              sessionId,
+              socket.data.userId,
+              questionIndex,
+              submissionKey,
+            );
+          }
           console.error("❌ Code submission error:", error);
           acknowledge?.({
             success: false,
-            message: "Failed to process code",
+            message:
+              error instanceof CodeExecutionUnavailableError
+                ? error.message
+                : error.message || "Failed to process code",
           });
           socket.emit("error", { message: "Failed to process code" });
         }

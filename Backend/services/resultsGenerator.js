@@ -21,15 +21,6 @@ class ResultsGenerator {
     return "F";
   }
 
-  calculatePercentile(score) {
-    if (score >= 90) return 95;
-    if (score >= 80) return 85;
-    if (score >= 70) return 70;
-    if (score >= 60) return 55;
-    if (score >= 50) return 40;
-    return 25;
-  }
-
   async generateDetailedFeedback(interview) {
     try {
       const round = interview.rounds[0];
@@ -280,7 +271,7 @@ Make it professional, constructive, and actionable. Focus on growth and improvem
       // Calculate summary metrics
       const overallScore = interview.performance?.overallScore || 0;
       const grade = this.calculateGrade(overallScore);
-      const percentile = this.calculatePercentile(overallScore);
+      const percentile = null;
 
       const correctAnswers = validAnswers.filter(
         (a) => (a.evaluation?.score || 0) >= 80,
@@ -336,13 +327,7 @@ Make it professional, constructive, and actionable. Focus on growth and improvem
       }));
 
       // Comparison data
-      const comparisonData = {
-        averageScore: 65,
-        topPercentile: 95,
-        yourRank: Math.max(1, Math.floor((100 - percentile) * 10)),
-        totalCandidates: 1000,
-        betterThan: percentile,
-      };
+      const comparisonData = null;
 
       // Timeline
       let cumulativeTime = 0;
@@ -408,25 +393,18 @@ Make it professional, constructive, and actionable. Focus on growth and improvem
           },
           communication: {
             score: interview.performance?.categoryScores?.communication || 0,
-            clarity: interview.performance?.categoryScores?.communication || 0,
-            articulation: Math.max(
-              0,
-              (interview.performance?.categoryScores?.communication || 0) - 5,
-            ),
-            confidence: interview.performance?.categoryScores?.confidence || 0,
           },
           problemSolving: {
             score: interview.performance?.categoryScores?.problemSolving || 0,
-            analyticalThinking:
-              interview.performance?.categoryScores?.problemSolving || 0,
-            creativity: Math.min(
-              100,
-              (interview.performance?.categoryScores?.problemSolving || 0) + 5,
-            ),
-            efficiency: Math.max(
-              0,
-              (interview.performance?.categoryScores?.problemSolving || 0) - 3,
-            ),
+          },
+          coding: {
+            score: interview.performance?.categoryScores?.coding || 0,
+            questionsAnswered: validAnswers.filter((answer) => {
+              const question = round.questions.find(
+                (item) => item.questionId === answer.questionId,
+              );
+              return question?.type === "coding";
+            }).length,
           },
         },
 

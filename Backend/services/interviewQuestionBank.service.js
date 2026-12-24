@@ -79,5 +79,16 @@ export const getInterviewQuestions = async (config, interviewType) => {
       maxHints: question.hints?.length || 0,
       skippable: index > 0,
     },
+    codingChallenge:
+      question.questionType === "coding"
+        ? {
+            constraints: question.codingChallenge?.constraints || [],
+            supportedLanguages:
+              question.codingChallenge?.supportedLanguages || [],
+            starterCode: question.codingChallenge?.starterCode || {},
+            examples: question.codingChallenge?.examples || [],
+            visibleTestCases: question.codingChallenge?.visibleTestCases || [],
+          }
+        : undefined,
   }));
 };

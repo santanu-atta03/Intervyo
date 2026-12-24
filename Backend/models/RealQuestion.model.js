@@ -135,6 +135,31 @@ const realQuestionSchema = new mongoose.Schema(
     },
     expectedDuration: Number, // in minutes
 
+    codingChallenge: {
+      constraints: [String],
+      supportedLanguages: [String],
+      starterCode: mongoose.Schema.Types.Mixed,
+      examples: [
+        {
+          input: String,
+          output: String,
+          explanation: String,
+        },
+      ],
+      visibleTestCases: [
+        {
+          input: String,
+          expectedOutput: String,
+        },
+      ],
+      hiddenTestCases: [
+        {
+          input: String,
+          expectedOutput: String,
+        },
+      ],
+    },
+
     // Additional context
     followUpQuestions: [String],
     hints: [String],

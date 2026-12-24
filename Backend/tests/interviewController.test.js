@@ -258,6 +258,12 @@ describe("InterviewController routes", () => {
           category: "behavioral",
           question: "Tell me about a challenge.",
         },
+        {
+          userAnswer: "Return the input after validating it.",
+          score: 6,
+          category: "coding",
+          question: "Implement an input validator.",
+        },
       ],
       conversation: [],
       sessionStatus: "active",
@@ -276,9 +282,15 @@ describe("InterviewController routes", () => {
       .send({ interviewId: "interview2" });
 
     expect(res.statusCode).toBe(200);
-    expect(res.body.data.feedback.overallScore).toBe(80);
+    expect(res.body.data.feedback.overallScore).toBe(70);
     expect(res.body.data.feedback.technicalScore).toBe(8);
+    expect(res.body.data.feedback.codingScore).toBe(6);
     expect(res.body.data.feedback.communicationScore).toBe(0);
+    expect(
+      interviewFindByIdAndUpdateMock.mock.calls[0][1].$set[
+        "performance.categoryScores.coding"
+      ],
+    ).toBe(60);
   });
 
   test("POST /api/interviews/create should return 400 when interview configuration is missing", async () => {
@@ -316,7 +328,7 @@ describe("InterviewController routes", () => {
     });
     expect(realQuestionFindMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        domain: /^software$/i,
+        domain: /^(?:software)$/i,
         subDomain: /^Node\.js$/i,
         questionType: "technical",
         status: "active",
@@ -356,11 +368,16 @@ describe("InterviewController routes", () => {
       conversation: [],
     });
 
+    const requestStartedAt = Date.now();
     const res = await request(app).post("/api/interviews/int2/start");
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toHaveProperty("success", true);
     expect(res.body.data.quota.remaining).toBe(2);
+    expect(Date.parse(res.body.data.deadlineAt)).toBeGreaterThanOrEqual(
+      requestStartedAt + 30 * 60 * 1000,
+    );
+    expect(res.body.data.serverTime).toBeTruthy();
     expect(res.body.data.currentQuestion).toMatchObject({
       questionId: "question-1",
       question: "Sample question",
@@ -368,7 +385,7 @@ describe("InterviewController routes", () => {
     expect(res.body.data.currentQuestion).not.toHaveProperty("expectedAnswer");
     expect(realQuestionFindMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        domain: /^software$/i,
+        domain: /^(?:software)$/i,
         subDomain: /^Node\.js$/i,
         status: "active",
         difficulty: "medium",
@@ -386,6 +403,9 @@ describe("InterviewController routes", () => {
       status: "pending",
       quotaConsumed: true,
     });
+    expect(
+      interviewFindOneAndUpdateMock.mock.calls[0][1].$set.deadlineAt,
+    ).toBeInstanceOf(Date);
   });
 
   test("does not start an interview when its domain has no saved questions", async () => {
