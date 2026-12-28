@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "motioncraft": {
+      "commit": "8f4871543399c1981c247b734d9a123e6a6feb7a",
+      "computedHash": "a0ffc0acdff3c894616561dbaeaccaa707776675365636b835e0cf5276f7e05d",
+      "skillPath": "skills/motioncraft/SKILL.md",
+      "source": "ahmdd4vd/MotionCraft",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

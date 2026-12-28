@@ -1,0 +1,21 @@
+{
+  "name": "intervyo-video",
+  "version": "1.0.0",
+  "description": "Intervyo 60s Brand & Product Motion Ad in Remotion",
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion bundle"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.414",
+    "@remotion/google-fonts": "4.0.414",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.414"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.2"
+  }
+}
