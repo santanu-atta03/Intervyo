@@ -44,11 +44,11 @@ const createPageHtml = ({ route, title, description, noindex = false }) => {
 
   html = replaceRequired(html, /<title>[\s\S]*?<\/title>/, `<title>${escapedTitle}</title>`, "title");
   html = replaceRequired(
-    html,
-    /<meta name="description" content="[^"]*"\s*\/>/,
-    `<meta name="description" content="${escapedDescription}" />`,
-    "description"
-  );
+  html,
+  /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+  `<meta name="description" content="${escapedDescription}" />`,
+  "description"
+);
   html = replaceRequired(
     html,
     /<link rel="canonical" href="[^"]*"\s*\/>/,
