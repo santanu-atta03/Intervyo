@@ -40,6 +40,7 @@ import {
   startInterview,
   completeInterview,
 } from "../../services/operations/aiInterviewApi";
+import { BASE_URL } from "../../services/apis";
 import { ThemeContext } from "../shared/ThemeContext";
 import BodyLanguageCoach from "./BodyLanguageCoach";
 import { setUser } from "../../slices/profileSlice";
@@ -883,6 +884,10 @@ const ROOM_CSS = `
   line-height: 1.55;
 }
 
+.ir-error-text {
+  color: var(--ir-danger) !important;
+}
+
 .ir-ready-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1457,6 +1462,10 @@ const InterviewRoom = ({ initialStream = null }) => {
 
   const [interviewStarted, setInterviewStarted] = useState(false);
   const [sessionStatus, setSessionStatus] = useState("ready");
+  const [isFullscreen, setIsFullscreen] = useState(
+    Boolean(document.fullscreenElement),
+  );
+  const [fullscreenError, setFullscreenError] = useState("");
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [currentMessage, setCurrentMessage] = useState(
     "Loading interview...",
@@ -1473,6 +1482,10 @@ const InterviewRoom = ({ initialStream = null }) => {
   const [isEnding, setIsEnding] = useState(false);
   const [showEndConfirmation, setShowEndConfirmation] = useState(false);
   const endingRef = useRef(false);
+  const entryFullscreenRef = useRef(false);
+  const fullscreenExitDuringStartRef = useRef(false);
+  const finishInterviewRef = useRef(null);
+  const historyGuardRef = useRef(false);
   const currentQuestionRef = useRef(null);
   const timerRef = useRef(null);
 
@@ -1660,6 +1673,11 @@ const InterviewRoom = ({ initialStream = null }) => {
           await completeInterview(interviewId, token);
           setSessionStatus("completed");
           cleanup();
+          if (document.fullscreenElement) {
+            await document.exitFullscreen().catch((error) => {
+              console.warn("Could not exit interview fullscreen:", error);
+            });
+          }
           navigate(`/results/${interviewId}`);
         } catch (error) {
           console.error("Failed to complete interview:", error);
@@ -1689,6 +1707,11 @@ const InterviewRoom = ({ initialStream = null }) => {
 
           setSessionStatus("completed");
           cleanup();
+          if (document.fullscreenElement) {
+            document.exitFullscreen().catch((error) => {
+              console.warn("Could not exit interview fullscreen:", error);
+            });
+          }
           navigate(`/results/${interviewId}`);
         },
       );
@@ -1704,6 +1727,105 @@ const InterviewRoom = ({ initialStream = null }) => {
       token,
     ],
   );
+
+  useEffect(() => {
+    finishInterviewRef.current = finishInterview;
+  }, [finishInterview]);
+
+  useEffect(() => {
+    if (
+      sessionStatus === "active" &&
+      (fullscreenExitDuringStartRef.current ||
+        !document.fullscreenElement ||
+        document.visibilityState === "hidden")
+    ) {
+      void finishInterview();
+    }
+  }, [finishInterview, sessionStatus]);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const fullscreenActive = Boolean(document.fullscreenElement);
+      setIsFullscreen(fullscreenActive);
+
+      if (entryFullscreenRef.current && !fullscreenActive) {
+        fullscreenExitDuringStartRef.current = true;
+      }
+
+      if (sessionStatus === "active" && !fullscreenActive) {
+        void finishInterview();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden" && sessionStatus === "active") {
+        void finishInterview();
+      }
+    };
+
+    const handlePageExit = () => {
+      if (sessionStatus !== "active" || endingRef.current || !session) return;
+
+      endingRef.current = true;
+      const activeSocket = socketRef.current;
+      if (activeSocket?.connected) {
+        activeSocket.emit("end-interview", {
+          sessionId: session._id,
+          interviewId,
+        });
+        return;
+      }
+
+      if (token) {
+        window.fetch(`${BASE_URL}/ai/complete-interview`, {
+          method: "POST",
+          keepalive: true,
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ interviewId }),
+        }).catch((error) => {
+          console.error("Could not submit interview during page close:", error);
+        });
+      }
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageExit);
+    window.addEventListener("beforeunload", handlePageExit);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageExit);
+      window.removeEventListener("beforeunload", handlePageExit);
+    };
+  }, [finishInterview, interviewId, session, sessionStatus, token]);
+
+  useEffect(() => {
+    if (sessionStatus !== "active") return undefined;
+
+    const handleBackNavigation = () => {
+      window.history.pushState({ interviewActive: true }, "", window.location.href);
+      void finishInterviewRef.current?.();
+    };
+
+    if (!historyGuardRef.current) {
+      window.history.pushState(
+        { interviewActive: true },
+        "",
+        window.location.href,
+      );
+      historyGuardRef.current = true;
+    }
+
+    window.addEventListener("popstate", handleBackNavigation);
+    return () => {
+      window.removeEventListener("popstate", handleBackNavigation);
+    };
+  }, [sessionStatus]);
 
   const handleTimeUp = useCallback(() => {
     addNotification("Time is up. Ending interview...", "info");
@@ -2379,6 +2501,30 @@ const InterviewRoom = ({ initialStream = null }) => {
     if (loading) return;
 
     try {
+      if (!document.fullscreenElement) {
+        if (!document.documentElement.requestFullscreen) {
+          setFullscreenError(
+            "Fullscreen is not supported in this browser. Use a supported desktop browser to start.",
+          );
+          return;
+        }
+
+        setFullscreenError("");
+        fullscreenExitDuringStartRef.current = false;
+        await document.documentElement.requestFullscreen();
+      }
+
+      if (!document.fullscreenElement) {
+        setFullscreenError(
+          "Fullscreen is required to start the interview. Allow fullscreen access and try again.",
+        );
+        return;
+      }
+
+      entryFullscreenRef.current = true;
+      setIsFullscreen(true);
+      setFullscreenError("");
+
       // startInterview() in aiInterviewApi already calls setLoading(true/false)
       // internally. We don't call setLoading(true) here to avoid the double-set
       // that was causing a flicker of the loading screen.
@@ -2404,6 +2550,15 @@ const InterviewRoom = ({ initialStream = null }) => {
       }
 
       setSession(result.session);
+      if (
+        fullscreenExitDuringStartRef.current ||
+        !document.fullscreenElement ||
+        document.visibilityState === "hidden"
+      ) {
+        setInterviewStarted(true);
+        setSessionStatus("active");
+        return;
+      }
       setInterviewStarted(true);
       setSessionStatus("active");
       setPerformanceMetrics((previous) => ({
@@ -2429,9 +2584,17 @@ const InterviewRoom = ({ initialStream = null }) => {
     } catch (error) {
       console.error("Failed to start interview:", error);
       addNotification(
-        error.response?.data?.message || "Failed to start interview. Please try again.",
+        error.response?.data?.message ||
+          (document.fullscreenElement
+            ? "Failed to start interview. Please try again."
+            : "Fullscreen is required to start the interview."),
         "error",
       );
+      if (!document.fullscreenElement) {
+        setFullscreenError(
+          "Fullscreen is required to start the interview. Allow fullscreen access and try again.",
+        );
+      }
       setLoading(false);
     }
   };
@@ -2734,14 +2897,16 @@ const InterviewRoom = ({ initialStream = null }) => {
         <header className="ir-header">
           <div className="ir-header-inner">
             <div className="ir-header-left">
-              <button
-                type="button"
-                className="ir-btn-icon"
-                onClick={() => navigate("/dashboard")}
-                aria-label="Back to dashboard"
-              >
-                <ArrowLeft size={19} />
-              </button>
+              {sessionStatus !== "active" && (
+                <button
+                  type="button"
+                  className="ir-btn-icon"
+                  onClick={() => navigate("/dashboard")}
+                  aria-label="Back to dashboard"
+                >
+                  <ArrowLeft size={19} />
+                </button>
+              )}
 
               <div className="ir-status">
                 <span
@@ -2936,6 +3101,17 @@ const InterviewRoom = ({ initialStream = null }) => {
                     .
                   </p>
 
+                  <p>
+                    Fullscreen is required. Leaving fullscreen, switching tabs,
+                    or closing this page will automatically end and submit your
+                    interview.
+                  </p>
+                  {fullscreenError && (
+                    <p role="alert" className="ir-error-text">
+                      {fullscreenError}
+                    </p>
+                  )}
+
                   <div className="ir-ready-grid">
                     <div className="ir-ready-item">
                       <div className="ir-ready-item-label">Role</div>
@@ -2965,10 +3141,14 @@ const InterviewRoom = ({ initialStream = null }) => {
                     style={{ width: "100%" }}
                     onClick={handleStartInterview}
                     disabled={loading || !mediaReady}
-                    aria-label="Start interview"
+                    aria-label="Enter fullscreen and start interview"
                   >
                     <Play size={17} />
-                    {loading ? "Starting..." : "Start interview"}
+                    {loading
+                      ? "Starting..."
+                      : isFullscreen
+                        ? "Start interview in fullscreen"
+                        : "Enter fullscreen & start"}
                   </button>
                 </div>
               </div>

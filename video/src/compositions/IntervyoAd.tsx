@@ -76,13 +76,13 @@ const FIELD: FieldCfg = {
   at: 104,
   start: 112,
   text: "Meta E5 · System Design & Behavioral",
-  cpf: 0.9,
-  font: { family: FONT.ui, size: 34, weight: 600, letterSpacing: -0.01 },
+  cpf: 1.05,
+  font: { family: FONT.ui, size: 32, weight: 600, letterSpacing: -0.01 },
   from: { w: 28, h: 28 },
-  minW: 780,
+  minW: 920,
   h: 112,
-  padL: 96,
-  padR: 230,
+  padL: 92,
+  padR: 256,
   omega: 0.3,
   zeta: 0.78,
 };
@@ -299,9 +299,9 @@ const InterviewWorkspace: React.FC = () => {
   const frame = useCurrentFrame();
   const sec = Math.max(1, Math.floor((frame - MORPH) / 30) + 1);
   const timeStr = `00:${sec < 10 ? "0" : ""}${sec}`;
-  const headerIn = EASE_PRO.enterSnap(clamp01((frame - MORPH - 6) / 16));
-  const leftIn = EASE_PRO.enterSnap(clamp01((frame - MORPH - 12) / 18));
-  const rightIn = EASE_PRO.enterSnap(clamp01((frame - MORPH - 16) / 18));
+  const headerIn = EASE_PRO.enterSnap(clamp01((frame - MORPH) / 12));
+  const leftIn = EASE_PRO.enterSnap(clamp01((frame - MORPH - 3) / 14));
+  const rightIn = EASE_PRO.enterSnap(clamp01((frame - MORPH - 5) / 14));
 
   return (
     <div
@@ -393,7 +393,7 @@ const InterviewWorkspace: React.FC = () => {
             <div style={{ fontSize: 14, fontWeight: 800, color: ZINC, marginBottom: 10, letterSpacing: "0.08em" }}>LIVE PROMPT</div>
             <TypeLine
               text="How would you shard a 10M QPS feed without hot-partition bottlenecks?"
-              start={MORPH + 18}
+              start={MORPH + 8}
               cpf={1.4}
               caret="bar"
               caretColor={BLACK}
@@ -759,28 +759,28 @@ const StatsWorld: React.FC = () => {
 const YellowFlood: React.FC = () => {
   const frame = useCurrentFrame();
   if (frame < YEL_AT - 4 || frame > DARK_AT + 12) return null;
-  const fBig: FontSpec = { family: FONT.display, size: 84, weight: 800, letterSpacing: -0.04 };
+  const fBig: FontSpec = { family: FONT.display, size: 68, weight: 800, letterSpacing: -0.035 };
   return (
     <Stage keys={[...emergeIn(YEL_AT, 16, 0.85), ...collapseOut(YEL_OUT, 12)]}>
-      <CameraRig keys={[{ f: YEL_AT, zoom: 1.0 }]} moves={[{ at: YEL_AT, dur: 118, zoom: 1.18, rot: -1.2, ease: EASE_PRO.drift }]} drift={{ zoomPerSec: 0.015 }}>
+      <CameraRig keys={[{ f: YEL_AT, zoom: 1.0 }]} moves={[{ at: YEL_AT, dur: 118, zoom: 1.08, rot: -1.0, ease: EASE_PRO.drift }]} drift={{ zoomPerSec: 0.012 }}>
         <StackLines
-          lineH={98}
+          lineH={88}
           dur={14}
-          width={1800}
+          width={1760}
           lines={[
             { at: YEL_AT + 4, node: <RiseTilt text="EVERY ROUND." start={YEL_AT + 4} every={4} font={fBig} ink={BLACK} accent={BLACK} /> },
             { at: YEL_AT + 28, node: <WordWave text="EVERY ROLE." start={YEL_AT + 28} every={4} font={fBig} ink={BLACK} accent={BLACK} /> },
             {
               at: YEL_AT + 54,
               node: (
-                <UnderlineDraw at={YEL_AT + 72} dur={14} color={BLACK} thickness={5} offset={8}>
+                <UnderlineDraw at={YEL_AT + 72} dur={14} color={BLACK} thickness={0.07} offset={0.12}>
                   <DropIn text="ZERO GUESSWORK." start={YEL_AT + 54} every={4} font={fBig} ink={BLACK} accent={BLACK} />
                 </UnderlineDraw>
               ),
             },
           ]}
         />
-        <div style={{ position: "absolute", left: "50%", top: "50%", marginTop: 224, transform: "translateX(-50%)" }}>
+        <div style={{ position: "absolute", left: "50%", top: "50%", marginTop: 210, transform: "translateX(-50%)" }}>
           <WordIn text="Technical · System Design · Behavioral · Leadership" start={YEL_AT + 64} every={2} font={{ family: FONT.ui, size: 26, weight: 700 }} ink={BLACK} />
         </div>
       </CameraRig>
@@ -1004,22 +1004,22 @@ const PhotoDeck: React.FC = () => {
 const PromiseBeat: React.FC = () => {
   const frame = useCurrentFrame();
   if (frame < PROMISE_AT - 4 || frame > PROMISE_COLL + 16) return null;
-  const f1: FontSpec = { family: FONT.ui, size: 58, weight: 600, letterSpacing: -0.025 };
-  const f2: FontSpec = { family: FONT.display, size: 90, weight: 800, letterSpacing: -0.035 };
+  const f1: FontSpec = { family: FONT.ui, size: 52, weight: 600, letterSpacing: -0.025 };
+  const f2: FontSpec = { family: FONT.display, size: 64, weight: 800, letterSpacing: -0.03 };
   const w2 = layoutLine("your unfair advantage.", f2).W;
 
   return (
     <Stage keys={[...emergeIn(PROMISE_AT, 16, 0.8), ...collapseOut(PROMISE_COLL, 12)]}>
-      <CameraRig keys={[{ f: PROMISE_AT, zoom: 1.0 }]} moves={[{ at: PROMISE_AT, dur: 120, zoom: 1.18, ease: EASE_PRO.drift }]} drift={{ zoomPerSec: 0.012 }}>
-        <div style={{ position: "absolute", left: "50%", top: "50%", marginLeft: -layoutLine("Turn preparation into", f1).W / 2, marginTop: -96 }}>
+      <CameraRig keys={[{ f: PROMISE_AT, zoom: 1.0 }]} moves={[{ at: PROMISE_AT, dur: 120, zoom: 1.1, ease: EASE_PRO.drift }]} drift={{ zoomPerSec: 0.012 }}>
+        <div style={{ position: "absolute", left: "50%", top: "50%", marginLeft: -layoutLine("Turn preparation into", f1).W / 2, marginTop: -84 }}>
           <Converge text="Turn preparation into" start={PROMISE_AT + 4} every={3} font={f1} ink={SILVER} accent={YELLOW} glyphs={8} glyphColor={YELLOW} />
         </div>
         <div style={{ position: "absolute", left: "50%", top: "50%", marginLeft: -w2 / 2, marginTop: 10 }}>
-          <UnderlineDraw at={PROMISE_AT + 54} dur={16} color={YELLOW} thickness={4} offset={6}>
+          <UnderlineDraw at={PROMISE_AT + 54} dur={16} color={YELLOW} thickness={0.07} offset={0.14}>
             <DropIn text="your unfair advantage." start={PROMISE_AT + 34} every={4} font={f2} ink={WHITE} accent={YELLOW} keep={[1, 2]} />
           </UnderlineDraw>
         </div>
-        <PixelSparkle at={PROMISE_AT + 44} box={{ x: 0, y: 50, w: w2 * 0.7, h: 90 }} cell={22} colors={[YELLOW, WHITE, ZINC]} life={14} peak={9} />
+        <PixelSparkle at={PROMISE_AT + 44} box={{ x: 0, y: 40, w: w2 * 0.7, h: 80 }} cell={20} colors={[YELLOW, WHITE, ZINC]} life={14} peak={9} />
       </CameraRig>
     </Stage>
   );

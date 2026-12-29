@@ -1105,7 +1105,9 @@ const socketToSession = new Map(); // socket.id -> sessionId
 const codeRunTimestamps = new Map();
 const SPEECH_TIMEOUT_MS = 8000;
 const CODE_RUNS_PER_MINUTE = 8;
+const DISCONNECT_COMPLETION_GRACE_MS = 5000;
 let deadlineSweepTimer = null;
+let disconnectSweepTimer = null;
 
 function assertCodeRunRateLimit(userId) {
   const now = Date.now();
@@ -1165,9 +1167,41 @@ async function finalizeExpiredInterviews() {
           userId: interview.userId,
           sessionStatus: "active",
         },
-        { $set: { sessionStatus: "completed" } },
+        {
+          $set: { sessionStatus: "completed" },
+          $unset: { disconnectExpiresAt: 1 },
+        },
         { new: true },
       );
+    }
+  }
+}
+
+async function finalizeDisconnectedInterviews() {
+  const now = new Date();
+  const disconnectedSessions = await InterviewSession.find({
+    sessionStatus: "active",
+    disconnectExpiresAt: { $ne: null, $lte: now },
+  })
+    .sort({ disconnectExpiresAt: 1 })
+    .limit(50);
+
+  for (const session of disconnectedSessions) {
+    try {
+      const interview = await Interview.findOne({
+        _id: session.interviewId,
+        userId: session.userId,
+      });
+      if (!interview || interview.status !== "in-progress") continue;
+      await completeInterview(
+        { emit: () => {} },
+        session,
+        interview,
+        null,
+        { disconnectedOnly: true },
+      );
+    } catch (error) {
+      console.error("Could not finalize disconnected interview:", error);
     }
   }
 }
@@ -1584,9 +1618,18 @@ function determineNextCategory(sessionData) {
   return "technical";
 }
 
-async function completeInterview(socket, session, interview, io) {
+async function completeInterview(
+  socket,
+  session,
+  interview,
+  io,
+  { disconnectedOnly = false } = {},
+) {
+  let disconnectClaimed = false;
   try {
-    if (interview.status !== "completed") {
+    const sessionId = session._id.toString();
+    const saveInterviewCompletion = async () => {
+      if (interview.status === "completed") return;
       interview.status = "completed";
       interview.endTime = new Date();
       interview.totalDuration = interview.startTime
@@ -1596,9 +1639,36 @@ async function completeInterview(socket, session, interview, io) {
           )
         : 0;
       await interview.save();
+    };
+
+    if (!disconnectedOnly) {
+      await saveInterviewCompletion();
     }
 
-    if (session.sessionStatus === "completed") {
+    const completionFilter = disconnectedOnly
+      ? {
+          _id: session._id,
+          sessionStatus: "active",
+          disconnectExpiresAt: {
+            $ne: null,
+            $lte: new Date(),
+          },
+        }
+      : {
+          _id: session._id,
+          sessionStatus: { $ne: "completed" },
+        };
+    const completionClaim = await InterviewSession.findOneAndUpdate(
+      completionFilter,
+      {
+        $set: { sessionStatus: "completed" },
+        $unset: { disconnectExpiresAt: 1 },
+      },
+      { new: true },
+    );
+
+    if (!completionClaim) {
+      if (disconnectedOnly) return false;
       socket.emit("interview-ended", {
         sessionId: session._id,
         interviewId: interview._id,
@@ -1607,7 +1677,10 @@ async function completeInterview(socket, session, interview, io) {
     }
 
     session.sessionStatus = "completed";
-    await session.save();
+    if (disconnectedOnly) {
+      disconnectClaimed = true;
+      await saveInterviewCompletion();
+    }
 
     // Calculate gamification rewards
     try {
@@ -1648,6 +1721,25 @@ async function completeInterview(socket, session, interview, io) {
     return true;
   } catch (error) {
     console.error("❌ Error completing interview:", error);
+    if (disconnectClaimed) {
+      try {
+        await InterviewSession.findOneAndUpdate(
+          { _id: session._id, sessionStatus: "completed" },
+          {
+            $set: {
+              sessionStatus: "active",
+              disconnectExpiresAt: new Date(),
+            },
+          },
+          { new: true },
+        );
+      } catch (rollbackError) {
+        console.error(
+          "Could not restore disconnected interview completion claim:",
+          rollbackError,
+        );
+      }
+    }
     socket.emit("error", { message: "Failed to complete interview" });
     return false;
   }
@@ -1665,6 +1757,16 @@ export default (io) => {
     };
     deadlineSweepTimer = setInterval(sweep, 60_000);
     deadlineSweepTimer.unref?.();
+  }
+  if (process.env.NODE_ENV !== "test" && !disconnectSweepTimer) {
+    const sweepDisconnected = () => {
+      finalizeDisconnectedInterviews().catch((error) => {
+        console.error("Disconnected interview sweep failed:", error.message);
+      });
+    };
+    sweepDisconnected();
+    disconnectSweepTimer = setInterval(sweepDisconnected, 2_500);
+    disconnectSweepTimer.unref?.();
     setTimeout(sweep, 10_000).unref?.();
   }
 
@@ -1751,7 +1853,22 @@ export default (io) => {
           return;
         }
 
+        const resumedSession = await InterviewSession.findOneAndUpdate(
+          {
+            _id: sessionId,
+            userId: socket.data.userId,
+            sessionStatus: "active",
+          },
+          { $unset: { disconnectExpiresAt: 1 } },
+          { new: true },
+        );
+        if (!resumedSession) {
+          await completeInterview(socket, session, interview, io);
+          return;
+        }
+
         const plan = getQuestionPlan(interview);
+        const questions = getInterviewQuestions(interview);
         const deadlineAt = getInterviewDeadline(interview);
         const serverTime = new Date();
         const timeRemaining = Math.max(
@@ -2609,13 +2726,29 @@ export default (io) => {
     // =====================================
     // DISCONNECT
     // =====================================
-    socket.on("disconnect", () => {
+    socket.on("disconnect", async () => {
       console.log("❌ Client disconnected:", socket.id);
       
       // Find and clean up session associated with this socket
       const sessionId = socketToSession.get(socket.id);
       
       if (sessionId) {
+        try {
+          await InterviewSession.findOneAndUpdate(
+            { _id: sessionId, sessionStatus: "active" },
+            {
+              $set: {
+                disconnectExpiresAt: new Date(
+                  Date.now() + DISCONNECT_COMPLETION_GRACE_MS,
+                ),
+              },
+            },
+            { new: true },
+          );
+        } catch (error) {
+          console.error("Could not save interview disconnect deadline:", error);
+        }
+
         // Clear any pending timers
         clearQuestionTimers(sessionId);
         

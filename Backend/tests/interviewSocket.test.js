@@ -110,6 +110,7 @@ describe("interview socket startup", () => {
     session.submissionLocks = [];
     session.codeSubmissions = [];
     session.adaptiveFollowUpsAsked = 0;
+    session.disconnectExpiresAt = null;
     session.stats = { totalTimeSpent: 0, questionsAnswered: 0 };
     session.sessionStatus = "active";
     interview.status = "in-progress";
@@ -162,6 +163,25 @@ describe("interview socket startup", () => {
             item.questionIndex !== update.$pull.submissionLocks.questionIndex ||
             item.idempotencyKey !== update.$pull.submissionLocks.idempotencyKey,
         );
+        return session;
+      }
+
+      if (update.$set?.disconnectExpiresAt) {
+        if (session.sessionStatus !== "active") return null;
+        session.disconnectExpiresAt = update.$set.disconnectExpiresAt;
+        return session;
+      }
+
+      if (update.$set?.sessionStatus === "completed") {
+        if (session.sessionStatus === "completed") return null;
+        session.sessionStatus = "completed";
+        session.disconnectExpiresAt = null;
+        return session;
+      }
+
+      if (update.$unset?.disconnectExpiresAt) {
+        if (session.sessionStatus !== "active") return null;
+        session.disconnectExpiresAt = null;
         return session;
       }
 
@@ -396,6 +416,93 @@ describe("interview socket startup", () => {
     expect(emittedEvents).toContain("interview-state");
     expect(emittedEvents).toContain("interview-ended");
     expect(emittedEvents).not.toContain("ai-message");
+  });
+
+  test("ends an interview once when the candidate requests completion", async () => {
+    sessionFindOne.mockImplementation((filter) =>
+      filter.interviewId
+        ? { populate: jest.fn().mockResolvedValue(session) }
+        : session,
+    );
+    const socketHandlers = new Map();
+    const socket = {
+      id: "socket-1",
+      data: { userId: "user-1" },
+      on: jest.fn((event, handler) => socketHandlers.set(event, handler)),
+      emit: jest.fn(),
+      join: jest.fn(),
+    };
+    const io = {
+      use: jest.fn(),
+      on: jest.fn((event, handler) => {
+        if (event === "connection") handler(socket);
+      }),
+      to: jest.fn(),
+    };
+
+    attachInterviewSocket(io);
+    await socketHandlers.get("candidate-ready")({
+      sessionId: session._id,
+      interviewId: interview._id,
+    });
+
+    const firstAck = jest.fn();
+    await socketHandlers.get("end-interview")(
+      { sessionId: session._id, interviewId: interview._id },
+      firstAck,
+    );
+    expect(firstAck).toHaveBeenCalledWith({ success: true, message: undefined });
+    expect(session.sessionStatus).toBe("completed");
+
+    const secondAck = jest.fn();
+    await socketHandlers.get("end-interview")(
+      { sessionId: session._id, interviewId: interview._id },
+      secondAck,
+    );
+    expect(secondAck).toHaveBeenCalledWith({ success: true, message: undefined });
+  });
+
+  test("persists the disconnect deadline and clears it after reconnect", async () => {
+    sessionFindOne.mockImplementation((filter) =>
+      filter.interviewId
+        ? { populate: jest.fn().mockResolvedValue(session) }
+        : session,
+    );
+    const socketHandlers = new Map();
+    const socket = {
+      id: "socket-1",
+      data: { userId: "user-1" },
+      on: jest.fn((event, handler) => socketHandlers.set(event, handler)),
+      emit: jest.fn(),
+      join: jest.fn(),
+    };
+    const io = {
+      use: jest.fn(),
+      on: jest.fn((event, handler) => {
+        if (event === "connection") handler(socket);
+      }),
+      to: jest.fn(),
+    };
+
+    attachInterviewSocket(io);
+    await socketHandlers.get("candidate-ready")({
+      sessionId: session._id,
+      interviewId: interview._id,
+    });
+    await socketHandlers.get("disconnect")();
+
+    expect(session.disconnectExpiresAt.getTime()).toBeGreaterThan(Date.now());
+
+    await socketHandlers.get("candidate-ready")({
+      sessionId: session._id,
+      interviewId: interview._id,
+    });
+    expect(session.disconnectExpiresAt).toBeNull();
+    expect(session.sessionStatus).toBe("active");
+    expect(socket.emit).not.toHaveBeenCalledWith(
+      "error",
+      expect.any(Object),
+    );
   });
 
   test("asks a validated, answer-specific follow-up when the rubric requests one", async () => {

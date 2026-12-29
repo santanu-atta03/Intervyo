@@ -198,6 +198,10 @@ const interviewSessionSchema = new mongoose.Schema(
       enum: ["active", "completed", "abandoned"],
       default: "active",
     },
+    disconnectExpiresAt: {
+      type: Date,
+      default: null,
+    },
 
     // Conversation history
     conversation: [
@@ -305,5 +309,7 @@ const interviewSessionSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+interviewSessionSchema.index({ sessionStatus: 1, disconnectExpiresAt: 1 });
 
 export default mongoose.model("InterviewSession", interviewSessionSchema);
