@@ -1828,6 +1828,7 @@ export default (io) => {
     };
     deadlineSweepTimer = setInterval(sweep, 60_000);
     deadlineSweepTimer.unref?.();
+    setTimeout(sweep, 10_000).unref?.();
   }
   if (process.env.NODE_ENV !== "test" && !disconnectSweepTimer) {
     const sweepDisconnected = () => {
@@ -1838,7 +1839,6 @@ export default (io) => {
     sweepDisconnected();
     disconnectSweepTimer = setInterval(sweepDisconnected, 2_500);
     disconnectSweepTimer.unref?.();
-    setTimeout(sweep, 10_000).unref?.();
   }
 
   io.use(async (socket, next) => {
