@@ -1520,6 +1520,9 @@ const InterviewRoom = ({ initialStream = null }) => {
 
   const [interviewStarted, setInterviewStarted] = useState(false);
   const [sessionStatus, setSessionStatus] = useState("ready");
+  const [lifecycleState, setLifecycleState] = useState("CREATED");
+  const [interruptionPolicy, setInterruptionPolicy] = useState("practice");
+  const [speechLanguage, setSpeechLanguage] = useState("en-US");
   const [isFullscreen, setIsFullscreen] = useState(
     Boolean(document.fullscreenElement),
   );
@@ -1599,6 +1602,7 @@ const InterviewRoom = ({ initialStream = null }) => {
   const audioQueueRef = useRef([]);
   const audioQueueRunningRef = useRef(false);
   const processAudioQueueRef = useRef(null);
+  const lastQuestionAudioRef = useRef(null);
   const questionStartTimeRef = useRef(null);
   const answerSubmissionRef = useRef(false);
   const pendingAnswerSubmitRef = useRef(false);
@@ -1641,10 +1645,24 @@ const InterviewRoom = ({ initialStream = null }) => {
             Number(activeQuestion.answerTimeLimitSeconds) ||
               DEFAULT_ANSWER_TIME_SECONDS,
           );
-          answerDeadlineRef.current = Date.now() + timeLimit * 1000;
+          if (!answerDeadlineRef.current) {
+            answerDeadlineRef.current = Date.now() + timeLimit * 1000;
+          }
           setAnswerTimeLimit(timeLimit);
-          setAnswerSecondsRemaining(timeLimit);
+          setAnswerSecondsRemaining(
+            Math.max(
+              0,
+              Math.ceil((answerDeadlineRef.current - Date.now()) / 1000),
+            ),
+          );
           setInterviewPhase("answering");
+          if (socketRef.current?.connected && session?._id) {
+            socketRef.current.emit("answer-phase-started", {
+              sessionId: session._id,
+              interviewId,
+              questionIndex: activeQuestion.questionIndex,
+            });
+          }
           if (!userTranscriptRef.current.trim()) {
             startListeningRef.current?.();
           }
@@ -1823,15 +1841,27 @@ const InterviewRoom = ({ initialStream = null }) => {
   useEffect(() => {
     if (
       sessionStatus === "active" &&
+      interruptionPolicy === "assessment" &&
       (fullscreenExitDuringStartRef.current ||
         !document.fullscreenElement ||
         document.visibilityState === "hidden")
     ) {
       void finishInterview();
     }
-  }, [finishInterview, sessionStatus]);
+  }, [finishInterview, interruptionPolicy, sessionStatus]);
 
   useEffect(() => {
+    const emitInterruption = (eventType, details = {}) => {
+      if (socketRef.current?.connected && session?._id) {
+        socketRef.current.emit("interruption-event", {
+          sessionId: session._id,
+          interviewId,
+          eventType,
+          details,
+        });
+      }
+    };
+
     const handleFullscreenChange = () => {
       const fullscreenActive = Boolean(document.fullscreenElement);
       setIsFullscreen(fullscreenActive);
@@ -1840,19 +1870,36 @@ const InterviewRoom = ({ initialStream = null }) => {
         fullscreenExitDuringStartRef.current = true;
       }
 
-      if (sessionStatus === "active" && !fullscreenActive) {
-        void finishInterview();
+      if (sessionStatus === "active") {
+        emitInterruption(
+          fullscreenActive ? "fullscreen_restored" : "fullscreen_exit",
+        );
+        if (!fullscreenActive) {
+          if (interruptionPolicy === "assessment") {
+            void finishInterview();
+          } else {
+            addNotification(
+              "Fullscreen exited (Practice mode: session remains active). You can continue or re-enter fullscreen.",
+              "info",
+            );
+          }
+        }
       }
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "hidden" && sessionStatus === "active") {
+      if (sessionStatus !== "active") return;
+      const hidden = document.visibilityState === "hidden";
+      emitInterruption(hidden ? "tab_hidden" : "tab_visible");
+      if (hidden && interruptionPolicy === "assessment") {
         void finishInterview();
       }
     };
 
     const handlePageExit = () => {
       if (sessionStatus !== "active" || endingRef.current || !session) return;
+      emitInterruption("window_blur", { reason: "pagehide" });
+      if (interruptionPolicy !== "assessment") return;
 
       endingRef.current = true;
       const activeSocket = socketRef.current;
@@ -1890,7 +1937,15 @@ const InterviewRoom = ({ initialStream = null }) => {
       window.removeEventListener("pagehide", handlePageExit);
       window.removeEventListener("beforeunload", handlePageExit);
     };
-  }, [finishInterview, interviewId, session, sessionStatus, token]);
+  }, [
+    addNotification,
+    finishInterview,
+    interruptionPolicy,
+    interviewId,
+    session,
+    sessionStatus,
+    token,
+  ]);
 
   useEffect(() => {
     if (sessionStatus !== "active") return undefined;
@@ -1948,6 +2003,7 @@ const InterviewRoom = ({ initialStream = null }) => {
       };
 
       setInterview(normalizedInterview);
+      setInterruptionPolicy(config.mode === "assessment" ? "assessment" : "practice");
       const durationSeconds = normalizedInterview.duration * 60;
       const remainingSeconds = durationSeconds;
       setTimeRemaining(remainingSeconds);
@@ -1988,6 +2044,12 @@ const InterviewRoom = ({ initialStream = null }) => {
         setSession(sessionData);
         setInterviewStarted(true);
         setSessionStatus("active");
+        if (sessionData.lifecycleState) {
+          setLifecycleState(sessionData.lifecycleState);
+        }
+        if (sessionData.interruptionPolicy) {
+          setInterruptionPolicy(sessionData.interruptionPolicy);
+        }
         const serverTimeMs = Date.parse(sessionData.serverTime);
         const deadlineMs = Date.parse(sessionData.deadlineAt);
         if (Number.isFinite(serverTimeMs)) {
@@ -2232,7 +2294,7 @@ const InterviewRoom = ({ initialStream = null }) => {
 
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = "en-US";
+    recognition.lang = speechLanguage || "en-US";
     recognition.maxAlternatives = 1;
 
     recognition.onstart = () => {
@@ -2349,10 +2411,14 @@ const InterviewRoom = ({ initialStream = null }) => {
 
     utterance.rate = 0.86;
     utterance.pitch = 1;
-    const englishVoice = window.speechSynthesis
+    utterance.lang = speechLanguage || "en-US";
+    const langPrefix = (speechLanguage || "en-US").split("-")[0].toLowerCase();
+    const matchedVoice = window.speechSynthesis
       .getVoices()
-      .find((voice) => voice.lang?.toLowerCase().startsWith("en"));
-    if (englishVoice) utterance.voice = englishVoice;
+      .find((voice) => voice.lang?.toLowerCase().startsWith(langPrefix));
+    if (matchedVoice) utterance.voice = matchedVoice;
+
+    window.speechSynthesis.cancel();
 
     utterance.onend = () => {
       setAiSpeaking(false);
@@ -2494,6 +2560,16 @@ const InterviewRoom = ({ initialStream = null }) => {
           currentQuestionRef.current?.message === nextQuestion.message;
         currentQuestionRef.current = nextQuestion;
         setCurrentQuestion(nextQuestion);
+        lastQuestionAudioRef.current = data;
+        if (data.questionTiming?.answerDeadlineAt) {
+          const parsedAnswerDeadline = Date.parse(
+            data.questionTiming.answerDeadlineAt,
+          );
+          if (Number.isFinite(parsedAnswerDeadline)) {
+            answerDeadlineRef.current =
+              parsedAnswerDeadline - serverClockOffsetRef.current;
+          }
+        }
 
         questionStartTimeRef.current = Date.now();
         if (!sameQuestion) {
@@ -2572,6 +2648,12 @@ const InterviewRoom = ({ initialStream = null }) => {
     newSocket.on("ai-message", handleAIMessage);
 
     newSocket.on("interview-state", (state) => {
+      if (state.lifecycleState) {
+        setLifecycleState(state.lifecycleState);
+      }
+      if (state.interruptionPolicy) {
+        setInterruptionPolicy(state.interruptionPolicy);
+      }
       const serverTimeMs = Date.parse(state.serverTime);
       const deadlineMs = Date.parse(state.deadlineAt);
       if (Number.isFinite(serverTimeMs)) {
@@ -2590,6 +2672,20 @@ const InterviewRoom = ({ initialStream = null }) => {
           ),
         );
         setTimeRemaining(remaining);
+      }
+      if (state.currentQuestionState?.answerDeadlineAt) {
+        const qDeadlineMs = Date.parse(
+          state.currentQuestionState.answerDeadlineAt,
+        );
+        if (Number.isFinite(qDeadlineMs)) {
+          const localQDeadline = qDeadlineMs - serverClockOffsetRef.current;
+          answerDeadlineRef.current = localQDeadline;
+          const qRemaining = Math.max(
+            0,
+            Math.ceil((localQDeadline - Date.now()) / 1000),
+          );
+          setAnswerSecondsRemaining(qRemaining);
+        }
       }
     });
 
@@ -2863,7 +2959,9 @@ const InterviewRoom = ({ initialStream = null }) => {
         setIsSubmittingAnswer(false);
 
         if (timeoutError || !response?.success) {
-          setInterviewPhase("coding");
+          setInterviewPhase(
+            currentQuestion?.requiresCode ? "coding" : "answering",
+          );
           if (answerSecondsRemaining > 0) {
             answerDeadlineRef.current =
               Date.now() + answerSecondsRemaining * 1000;
@@ -3325,9 +3423,9 @@ const InterviewRoom = ({ initialStream = null }) => {
                   </p>
 
                   <p>
-                    Fullscreen is required. Leaving fullscreen, switching tabs,
-                    or closing this page will automatically end and submit your
-                    interview.
+                    {interruptionPolicy === "assessment"
+                      ? "Assessment mode: Fullscreen is required. Leaving fullscreen, switching tabs, or closing this page will automatically end and submit your interview."
+                      : "Practice mode: Fullscreen is recommended for focus. If you exit fullscreen or switch tabs, the session stays active and logs the interruption."}
                   </p>
                   {fullscreenError && (
                     <p role="alert" className="ir-error-text">
@@ -3717,6 +3815,35 @@ const InterviewRoom = ({ initialStream = null }) => {
 
                 {currentQuestion &&
                   !currentQuestion.requiresCode &&
+                  !aiSpeaking &&
+                  (interviewPhase === "answering" || interviewPhase === "speaking") && (
+                    <button
+                      type="button"
+                      className="ir-action"
+                      onClick={() => {
+                        if (lastQuestionAudioRef.current) {
+                          audioQueueRef.current.push({
+                            ...lastQuestionAudioRef.current,
+                            type: "replay",
+                          });
+                          processAudioQueue();
+                        } else if (currentQuestion?.message) {
+                          setAiSpeaking(true);
+                          speakText(currentQuestion.message, () =>
+                            setAiSpeaking(false),
+                          );
+                        }
+                      }}
+                      disabled={isSubmittingAnswer}
+                      aria-label="Replay question audio"
+                    >
+                      <MessageSquare size={16} />
+                      Replay
+                    </button>
+                  )}
+
+                {currentQuestion &&
+                  !currentQuestion.requiresCode &&
                   !isListening &&
                   !aiSpeaking &&
                   interviewPhase === "answering" && (
@@ -3804,7 +3931,9 @@ const InterviewRoom = ({ initialStream = null }) => {
                     : "ir-pill-muted"
                 }`}
               >
-                {sessionStatus === "active" ? "Live" : "Ready"}
+                {sessionStatus === "active"
+                  ? lifecycleState || "Live"
+                  : "Ready"}
               </span>
             </div>
 
@@ -3874,6 +4003,62 @@ const InterviewRoom = ({ initialStream = null }) => {
                         {speechRecognitionError}
                       </div>
                     )}
+                    <div
+                      style={{
+                        marginTop: 10,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                      }}
+                    >
+                      <label
+                        htmlFor="speech-lang-select"
+                        style={{
+                          fontSize: 12,
+                          color: "var(--ir-mute)",
+                        }}
+                      >
+                        Voice language
+                      </label>
+                      <select
+                        id="speech-lang-select"
+                        value={speechLanguage}
+                        onChange={(e) => {
+                          const nextLang = e.target.value;
+                          setSpeechLanguage(nextLang);
+                          if (recognitionRef.current) {
+                            recognitionRef.current.lang = nextLang;
+                          }
+                        }}
+                        disabled={isListening || isSubmittingAnswer}
+                        style={{
+                          padding: "4px 8px",
+                          borderRadius: 8,
+                          border: "1px solid var(--ir-hairline)",
+                          background: "var(--ir-canvas)",
+                          color: "var(--ir-ink)",
+                          fontSize: 12,
+                        }}
+                      >
+                        <option value="en-US">English (US)</option>
+                        <option value="en-GB">English (UK)</option>
+                        <option value="en-IN">English (IN)</option>
+                        <option value="es-ES">Spanish</option>
+                        <option value="fr-FR">French</option>
+                        <option value="de-DE">German</option>
+                        <option value="ja-JP">Japanese</option>
+                      </select>
+                    </div>
+                    <div
+                      className="ir-answer-hint"
+                      style={{ marginTop: 8, fontSize: 11 }}
+                    >
+                      Privacy: Browser speech recognition and text-to-speech may
+                      be processed by your browser vendor or external voice
+                      providers. Only text transcripts (not raw audio) are
+                      stored.
+                    </div>
                   </section>
                 )}
 

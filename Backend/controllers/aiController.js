@@ -8,6 +8,7 @@ import {
 } from "../config/openai.js";
 import { calculateInterviewPlan } from "../utils/interviewConfig.js";
 import { getInterviewQuestions } from "../services/interviewQuestionBank.service.js";
+import interviewCompletionService from "../services/interviewCompletion.service.js";
 
 // @desc    Generate initial questions
 // @route   POST /api/ai/generate-questions
@@ -21,6 +22,16 @@ export const generateQuestions = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: "Interview not found",
+      });
+    }
+    if (
+      interview.userId &&
+      req.user?.id &&
+      String(interview.userId) !== String(req.user.id)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Unauthorized access to interview",
       });
     }
 
@@ -148,8 +159,10 @@ export const evaluateCandidateAnswer = async (req, res) => {
       });
     }
 
-    const session =
-      await InterviewSession.findById(sessionId).populate("interviewId");
+    const session = await InterviewSession.findOne({
+      _id: sessionId,
+      userId: req.user.id,
+    }).populate("interviewId");
 
     if (!session) {
       return res.status(404).json({
@@ -238,8 +251,10 @@ export const getNextQuestion = async (req, res) => {
   try {
     const { sessionId } = req.body;
 
-    const session =
-      await InterviewSession.findById(sessionId).populate("interviewId");
+    const session = await InterviewSession.findOne({
+      _id: sessionId,
+      userId: req.user.id,
+    }).populate("interviewId");
 
     if (!session) {
       return res.status(404).json({
@@ -827,219 +842,78 @@ export const completeInterview = async (req, res) => {
     const { interviewId } = req.body;
     const userId = req.user.id;
 
-    console.log("Completing interview:", interviewId, "for user:", userId);
+    const outcome = await interviewCompletionService.finalizeInterview({
+      interviewId,
+      userId,
+      reason: "completed",
+    });
 
-    // Find session
-    const session = await InterviewSession.findOne({
-      interviewId: interviewId,
-      userId: userId,
-    }).populate("interviewId");
-
-    if (!session) {
+    if (outcome.notFound) {
       return res.status(404).json({
         success: false,
-        message: "Session not found",
+        message: "Interview or session not found",
       });
     }
 
-    // Generate enhanced feedback
-    const feedback = await generateEnhancedFeedback(session);
+    const updatedSession = outcome.session;
+    const canonicalResults = outcome.results || {};
 
-    // Update session with complete feedback structure
-    const updatedSession = await InterviewSession.findByIdAndUpdate(
-      session._id,
-      {
-        $set: {
-          sessionStatus: "completed",
-          overallScore: feedback.overallScore,
-          technicalScore: feedback.technicalScore,
-          codingScore: feedback.codingScore,
-          communicationScore: feedback.communicationScore,
-          problemSolvingScore: feedback.problemSolvingScore,
-          feedback: {
-            summary: feedback.summary,
-            strengths: feedback.strengths,
-            improvements: feedback.improvements,
-            keyHighlights: feedback.keyHighlights,
-            areasOfConcern: feedback.areasOfConcern,
-            technicalAnalysis: feedback.technicalAnalysis,
-            behavioralAnalysis: feedback.behavioralAnalysis,
-          },
-          "stats.totalQuestions": calculateInterviewPlan(
-            session.interviewId,
-          ).totalQuestions,
-          "stats.questionsAnswered": (session.questionEvaluations || []).filter(
-            (q) =>
-              typeof q.userAnswer === "string" && q.userAnswer.trim().length > 0,
-          ).length,
-          "stats.questionsSkipped": (session.questionEvaluations || []).filter(
-            (q) =>
-              typeof q.userAnswer !== "string" || q.userAnswer.trim().length === 0,
-          ).length,
-        },
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
-    ).populate("interviewId");
-
-    // Generate certificate data
-    const certificateData = generateCertificate(updatedSession, feedback);
-
-    // Update interview with certificate
-    const questionEvaluations = session.questionEvaluations || [];
-    const answeredQuestions = questionEvaluations.filter(
-      (question) =>
-        typeof question.userAnswer === "string" &&
-        question.userAnswer.trim().length > 0,
-    );
-    const questionsAnswered = answeredQuestions.length;
-    const totalQuestions = calculateInterviewPlan(
-      session.interviewId,
-    ).totalQuestions;
-    const completedAt = new Date();
-    const grade =
-      feedback.overallScore >= 95
-        ? "A+"
-        : feedback.overallScore >= 90
-          ? "A"
-          : feedback.overallScore >= 85
-            ? "B+"
-            : feedback.overallScore >= 80
-              ? "B"
-              : feedback.overallScore >= 75
-                ? "C+"
-                : feedback.overallScore >= 70
-                  ? "C"
-                  : feedback.overallScore >= 60
-                    ? "D"
-                    : "F";
-
-    await Interview.findByIdAndUpdate(
-      interviewId,
-      {
-        $set: {
-          status: "completed",
-          endTime: completedAt,
-          totalDuration: session.interviewId.startTime
-            ? Math.max(
-                0,
-                Math.round(
-                  (completedAt.getTime() -
-                    new Date(session.interviewId.startTime).getTime()) /
-                    1000,
-                ),
-              )
-            : 0,
-          "performance.overallScore": feedback.overallScore,
-          "performance.categoryScores.technical": feedback.technicalScore * 10,
-          "performance.categoryScores.communication":
-            feedback.communicationScore * 10,
-          "performance.categoryScores.problemSolving":
-            feedback.problemSolvingScore * 10,
-          "performance.categoryScores.coding": feedback.codingScore * 10,
-          "performance.totalQuestions": totalQuestions,
-          "performance.questionsAnswered": questionsAnswered,
-          "performance.questionsSkipped": Math.max(
-            0,
-            totalQuestions - questionsAnswered,
-          ),
-          "results.summary.overallScore": feedback.overallScore,
-          "results.summary.grade": grade,
-          "results.summary.passed": feedback.overallScore >= 60,
-          "results.summary.totalQuestions": totalQuestions,
-          "results.summary.questionsAnswered": questionsAnswered,
-          "results.summary.questionsSkipped": Math.max(
-            0,
-            totalQuestions - questionsAnswered,
-          ),
-          "results.summary.correctAnswers": answeredQuestions.filter(
-            (question) => question.score >= 8,
-          ).length,
-          "results.summary.partialAnswers": answeredQuestions.filter(
-            (question) => question.score >= 5 && question.score < 8,
-          ).length,
-          "results.summary.incorrectAnswers": answeredQuestions.filter(
-            (question) => question.score < 5,
-          ).length,
-          "results.categoryBreakdown.technical.score":
-            feedback.technicalScore * 10,
-          "results.categoryBreakdown.technical.questionsAnswered":
-            answeredQuestions.filter(
-              (question) => question.category === "technical",
-            ).length,
-          "results.categoryBreakdown.technical.strengths": feedback.strengths,
-          "results.categoryBreakdown.technical.weaknesses":
-            feedback.improvements,
-          "results.categoryBreakdown.communication.score":
-            feedback.communicationScore * 10,
-          "results.categoryBreakdown.problemSolving.score":
-            feedback.problemSolvingScore * 10,
-          "results.categoryBreakdown.coding.score": feedback.codingScore * 10,
-          "results.categoryBreakdown.coding.questionsAnswered":
-            answeredQuestions.filter(
-              (question) => question.category === "coding",
-            ).length,
-          "results.detailedFeedback.overallAssessment": feedback.summary,
-          "results.detailedFeedback.strengths": feedback.strengths,
-          "results.detailedFeedback.weaknesses": feedback.improvements,
-          "results.detailedFeedback.keyHighlights": feedback.keyHighlights,
-          "results.detailedFeedback.areasOfConcern": feedback.areasOfConcern,
-          "results.detailedFeedback.technicalAnalysis":
-            feedback.technicalAnalysis,
-          "results.detailedFeedback.behavioralAnalysis":
-            feedback.behavioralAnalysis,
-          "results.certificateData.certificateId":
-            certificateData.certificateId,
-          "results.certificateData.issuedAt": certificateData.issuedAt,
-          "results.certificateData.validUntil": certificateData.validUntil,
-          "results.certificateData.shareableLink":
-            certificateData.shareableLink,
-          "results.certificateData.verificationCode":
-            certificateData.verificationCode,
-          "results.certificateData.userName": certificateData.userName,
-          "results.certificateData.interviewType":
-            certificateData.interviewType,
-          "results.certificateData.domain": certificateData.domain,
-          "results.certificateData.score": certificateData.score,
-          "results.certificateData.grade": certificateData.grade,
-        },
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
-
-    console.log("Interview completed successfully");
-
-    // Return comprehensive data
-    const responseData = {
-      session: {
-        _id: updatedSession._id,
-        interviewId: updatedSession.interviewId,
-        userId: updatedSession.userId,
-        conversation: updatedSession.conversation,
-        questionEvaluations: updatedSession.questionEvaluations || [],
-        sessionStatus: updatedSession.sessionStatus,
-        overallScore: updatedSession.overallScore,
-        technicalScore: updatedSession.technicalScore,
-        codingScore: updatedSession.codingScore,
-        communicationScore: updatedSession.communicationScore,
-        problemSolvingScore: updatedSession.problemSolvingScore,
-        feedback: updatedSession.feedback,
-        stats: updatedSession.stats,
-        createdAt: updatedSession.createdAt,
-        updatedAt: updatedSession.updatedAt,
-      },
-      feedback: feedback,
-      certificate: certificateData,
-    };
-
-    res.json({
+    return res.json({
       success: true,
-      data: responseData,
+      data: {
+        session: updatedSession
+          ? {
+              _id: updatedSession._id,
+              interviewId: outcome.interview,
+              userId: updatedSession.userId,
+              conversation: updatedSession.conversation,
+              questionEvaluations: updatedSession.questionEvaluations || [],
+              sessionStatus: updatedSession.sessionStatus,
+              lifecycleState: updatedSession.lifecycleState,
+              overallScore: updatedSession.overallScore,
+              technicalScore: updatedSession.technicalScore,
+              codingScore: updatedSession.codingScore,
+              communicationScore: updatedSession.communicationScore,
+              problemSolvingScore: updatedSession.problemSolvingScore,
+              feedback: updatedSession.feedback,
+              stats: updatedSession.stats,
+              createdAt: updatedSession.createdAt,
+              updatedAt: updatedSession.updatedAt,
+            }
+          : null,
+        results: canonicalResults,
+        report: outcome.report,
+        feedback: {
+          overallScore: canonicalResults.summary?.overallScore || 0,
+          technicalScore: Math.round(
+            (canonicalResults.categoryBreakdown?.technical?.score || 0) / 10,
+          ),
+          codingScore: Math.round(
+            (canonicalResults.categoryBreakdown?.coding?.score || 0) / 10,
+          ),
+          communicationScore: Math.round(
+            (canonicalResults.categoryBreakdown?.communication?.score || 0) /
+              10,
+          ),
+          problemSolvingScore: Math.round(
+            (canonicalResults.categoryBreakdown?.problemSolving?.score || 0) /
+              10,
+          ),
+          summary:
+            canonicalResults.detailedFeedback?.overallAssessment || "",
+          strengths: canonicalResults.detailedFeedback?.strengths || [],
+          improvements: canonicalResults.detailedFeedback?.weaknesses || [],
+          keyHighlights:
+            canonicalResults.detailedFeedback?.keyHighlights || [],
+          areasOfConcern:
+            canonicalResults.detailedFeedback?.areasOfConcern || [],
+          technicalAnalysis:
+            canonicalResults.detailedFeedback?.technicalAnalysis || {},
+          behavioralAnalysis:
+            canonicalResults.detailedFeedback?.behavioralAnalysis || {},
+        },
+        certificate: canonicalResults.certificateData || {},
+      },
     });
   } catch (error) {
     console.error("Complete interview error:", error);

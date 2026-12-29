@@ -12,7 +12,7 @@ const InterviewSchema = new mongoose.Schema({
     subDomain: { type: String, required: true },
     interviewType: {
       type: String,
-      enum: ["behavioral", "technical", "system-design", "coding", "mixed"],
+      enum: ["behavioral", "technical", "system-design", "coding", "hr", "mixed"],
       required: true,
     },
     difficulty: {
@@ -23,6 +23,23 @@ const InterviewSchema = new mongoose.Schema({
     duration: { type: Number, default: 30 },
     targetCompany: { type: String },
     customQuestions: { type: Boolean, default: false },
+    mode: {
+      type: String,
+      enum: ["practice", "assessment"],
+      default: "practice",
+    },
+    timerPolicy: {
+      type: String,
+      enum: ["standard", "relaxed", "strict"],
+      default: "standard",
+    },
+    experienceLevel: {
+      type: String,
+      enum: ["entry", "mid", "senior", "staff", "principal"],
+      default: "mid",
+    },
+    skills: { type: [String], default: [] },
+    mixedDistribution: { type: mongoose.Schema.Types.Mixed, default: null },
   },
   customQuestionsList: [String],
   status: {
@@ -44,10 +61,13 @@ const InterviewSchema = new mongoose.Schema({
           question: String,
           type: {
             type: String,
-            enum: ["behavioral", "technical", "system-design", "coding"],
+            enum: ["behavioral", "technical", "system-design", "coding", "hr"],
             required: true, // Make it required
           },
           difficulty: String,
+          parentQuestionId: { type: String, default: null },
+          isFollowUp: { type: Boolean, default: false },
+          followUpDepth: { type: Number, default: 0 },
           expectedAnswer: String,
           hints: [String],
           tags: [String],

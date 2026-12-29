@@ -297,12 +297,17 @@ export const completeInterview = async (interviewId, token) => {
   }
 };
 
-// Get interview results (if needed separately)
+// Get interview results from canonical persisted report
 export const getInterviewResults = async (interviewId, token) => {
   try {
-    const response = await apiConnector("GET", GET_RESULTS_API, null, {
-      Authorization: `Bearer ${token}`,
-    });
+    const response = await apiConnector(
+      "GET",
+      `${INTERVIEW_ENDPOINTS.GET_INTERVIEW}/${interviewId}/results`,
+      null,
+      {
+        Authorization: `Bearer ${token}`,
+      },
+    );
 
     if (!response.data.success) {
       throw new Error(response.data.message || "Failed to fetch results");

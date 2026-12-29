@@ -21,7 +21,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-import { completeInterview } from "../services/operations/aiInterviewApi";
+import { getInterviewResults } from "../services/operations/aiInterviewApi";
 import BrandLogo from "../components/shared/BrandLogo";
 import { IntervyoLoader } from "../components/Loader/Loader";
 import { ThemeContext } from "../components/shared/ThemeContext";
@@ -704,6 +704,26 @@ const generatePracticeResources = () => [
 const transformResultsData = (response) => {
   if (!response) return null;
 
+  if (response.results?.summary) {
+    return {
+      results: {
+        ...response.results,
+        certificate:
+          response.results.certificate ||
+          response.results.certificateData ||
+          response.report?.certificateData ||
+          null,
+      },
+      report: response.report || null,
+      config: response.config || {},
+      duration:
+        response.duration ??
+        response.config?.duration ??
+        0,
+      completedAt: response.completedAt || new Date(),
+    };
+  }
+
   const { session, feedback, certificate } = response;
   const interviewConfig = session?.interviewId?.config || {};
 
@@ -908,7 +928,7 @@ const Results = () => {
       setLoading(true);
       setError(null);
 
-      const response = await completeInterview(interviewId, token);
+      const response = await getInterviewResults(interviewId, token);
       const transformedResults = transformResultsData(response);
 
       setCurrentResults(transformedResults);

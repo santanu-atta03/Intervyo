@@ -10,12 +10,12 @@ import { authenticate } from "../middlewares/auth.js";
 import interviewController from "../controllers/Interview.controller.js";
 const { getResults } = interviewController;
 // All routes are protected
-// router.use(protect);
+router.use(authenticate);
 
 router.post("/generate-questions", generateQuestions);
 router.post("/evaluate-answer", evaluateCandidateAnswer);
 router.post("/next-question", getNextQuestion);
-router.post("/complete-interview", authenticate, completeInterview);
-router.get("/:interviewId/results", authenticate, getResults);
+router.post("/complete-interview", completeInterview);
+router.get("/:interviewId/results", getResults);
 
 export default router;

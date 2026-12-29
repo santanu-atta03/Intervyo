@@ -10,7 +10,7 @@ const realQuestionSchema = new mongoose.Schema(
     },
     questionType: {
       type: String,
-      enum: ["technical", "behavioral", "system-design", "coding", "other"],
+      enum: ["technical", "behavioral", "system-design", "coding", "hr", "other"],
       required: true,
     },
     domain: {

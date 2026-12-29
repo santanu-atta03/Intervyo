@@ -681,6 +681,13 @@ import {
   releaseInterviewCredit,
   rollbackStartedInterviewCredit,
 } from "../utils/interviewQuota.js";
+import interviewCompletionService from "../services/interviewCompletion.service.js";
+import InterviewReport from "../models/InterviewReport.model.js";
+import { computeOverallDeadline } from "../services/interviewTimer.service.js";
+import {
+  LIFECYCLE_STATES,
+  recordInterviewEvent,
+} from "../services/interviewStateMachine.js";
 
 // Helper function to safely get number
 function safeNumber(value, defaultValue = 0) {
@@ -726,6 +733,11 @@ class InterviewController {
         duration,
         targetCompany,
         customQuestions,
+        mode,
+        timerPolicy,
+        experienceLevel,
+        skills,
+        mixedDistribution,
       } = req.body;
 
       const userId = req.user.id;
@@ -743,6 +755,7 @@ class InterviewController {
         "technical",
         "system-design",
         "coding",
+        "hr",
         "mixed",
       ];
       if (!validTypes.includes(interviewType)) {
@@ -751,6 +764,15 @@ class InterviewController {
           message: `Invalid interview type. Must be one of: ${validTypes.join(", ")}`,
         });
       }
+
+      const validModes = ["practice", "assessment"];
+      const normalizedMode = validModes.includes(mode) ? mode : "practice";
+      const validPolicies = ["standard", "relaxed", "strict"];
+      const normalizedPolicy = validPolicies.includes(timerPolicy)
+        ? timerPolicy
+        : normalizedMode === "assessment"
+          ? "strict"
+          : "standard";
 
       let parsedQuestions = [];
       if (customQuestions) {
@@ -777,6 +799,11 @@ class InterviewController {
           duration: duration || 30,
           targetCompany: targetCompany || "General",
           customQuestions: parsedQuestions.length > 0,
+          mode: normalizedMode,
+          timerPolicy: normalizedPolicy,
+          experienceLevel: experienceLevel || "mid",
+          skills: Array.isArray(skills) ? skills : [],
+          mixedDistribution: mixedDistribution || null,
         },
         status: "pending",
         customQuestionsList: parsedQuestions,
@@ -935,13 +962,9 @@ class InterviewController {
         userId,
       );
 
-      // Select prewritten questions - handle "mixed" type
+      // Select approved questions (preserving genuine "mixed" distribution)
       console.log("Selecting approved questions for:", interview.config);
-      let actualInterviewType = interview.config.interviewType;
-      if (actualInterviewType === "mixed") {
-        const types = ["behavioral", "technical", "system-design", "coding"];
-        actualInterviewType = types[Math.floor(Math.random() * types.length)];
-      }
+      const actualInterviewType = interview.config.interviewType;
 
       let questions;
       if (interview.customQuestionsList?.length) {
@@ -982,13 +1005,10 @@ class InterviewController {
 
       // Use findOneAndUpdate with atomic operation
       const startedAt = new Date();
-      const durationMinutes = Math.max(
-        1,
-        Number(interview.config.duration) || 30,
-      );
-      const deadlineAt = new Date(
-        startedAt.getTime() + durationMinutes * 60 * 1000,
-      );
+      const deadlineAt = computeOverallDeadline({
+        config: interview.config,
+        startTime: startedAt,
+      });
       const updatedInterview = await Interview.findOneAndUpdate(
         {
           _id: interviewId,
@@ -1043,6 +1063,11 @@ class InterviewController {
           interviewId: updatedInterview._id,
           userId,
           sessionStatus: "active",
+          lifecycleState: LIFECYCLE_STATES.READY,
+          interruptionPolicy:
+            updatedInterview.config?.mode === "assessment"
+              ? "assessment"
+              : "practice",
           conversation: [],
           questionEvaluations: [],
           stats: {
@@ -1055,6 +1080,20 @@ class InterviewController {
         });
         await session.save();
       }
+      await recordInterviewEvent({
+        interviewId: updatedInterview._id,
+        sessionId: session._id,
+        userId,
+        eventType: "INTERVIEW_STARTED",
+        fromState: LIFECYCLE_STATES.CREATED,
+        toState: LIFECYCLE_STATES.READY,
+        actor: "candidate",
+        metadata: {
+          totalQuestions: questions.length,
+          mode: updatedInterview.config?.mode || "practice",
+          timerPolicy: updatedInterview.config?.timerPolicy || "standard",
+        },
+      });
       interviewStarted = true;
 
       // Calculate time remaining
@@ -1896,132 +1935,31 @@ Be encouraging but honest. Provide specific, actionable feedback.`,
       const { interviewId } = req.params;
       const userId = req.user.id;
 
-      const interview = await Interview.findOne({
-        _id: interviewId,
+      const outcome = await interviewCompletionService.finalizeInterview({
+        interviewId,
         userId,
-      }).populate({
-        path: "userId",
-        select: "name email", // select only needed fields
+        reason: "completed",
       });
-      console.log("Interview certificate data section : ", interview);
 
-      if (!interview) {
+      if (outcome.notFound) {
         return res.status(404).json({
           success: false,
           message: "Interview not found",
         });
       }
 
-      if (interview.status === "completed") {
-        return res.json({
-          success: true,
-          message: "Interview already completed",
-          data: {
-            interviewId: interview._id,
-            results: interview.results,
-          },
-        });
-      }
-
-      // Update status and times
-      interview.status = "completed";
-      interview.endTime = new Date();
-      interview.totalDuration = Math.floor(
-        (interview.endTime - interview.startTime) / 1000,
-      );
-
-      // Generate comprehensive results
-      try {
-        const resultsData = await resultsGenerator.generateResults(interview);
-        interview.results = resultsData;
-      } catch (resultsError) {
-        console.error("Results generation error:", resultsError);
-        // Set default results if generation fails
-        interview.results = {
-          summary: {
-            overallScore: interview.performance.overallScore || 0,
-            grade: "F",
-            percentile: 0,
-            passed: false,
-            totalQuestions: interview.performance.totalQuestions || 0,
-            questionsAnswered: interview.performance.questionsAnswered || 0,
-            questionsSkipped: interview.performance.questionsSkipped || 0,
-            correctAnswers: 0,
-            partialAnswers: 0,
-            incorrectAnswers: 0,
-            averageTimePerQuestion: 0,
-            totalHintsUsed: interview.performance.hintsUsed || 0,
-          },
-          categoryBreakdown: {
-            technical: {
-              score: 0,
-              questionsAnswered: 0,
-              strengths: [],
-              weaknesses: [],
-            },
-            communication: {
-              score: 0,
-              clarity: 0,
-              articulation: 0,
-              confidence: 0,
-            },
-            problemSolving: {
-              score: 0,
-              analyticalThinking: 0,
-              creativity: 0,
-              efficiency: 0,
-            },
-          },
-          detailedFeedback: {
-            overallAssessment:
-              "Interview completed. Detailed analysis pending.",
-            strengths: [],
-            weaknesses: [],
-            keyHighlights: [],
-            areasOfConcern: [],
-          },
-          improvementPlan: {
-            shortTerm: [],
-            mediumTerm: [],
-            longTerm: [],
-            recommendedCourses: [],
-            practiceResources: [],
-          },
-          comparisonData: {
-            averageScore: 0,
-            topPercentile: 0,
-            yourRank: 0,
-            totalCandidates: 0,
-            betterThan: 0,
-          },
-          questionAnalysis: [],
-          certificateData: {
-            certificateId: `CERT-${interview._id}`,
-            userName: interview.userId.name,
-            userEmail: interview.userId.email,
-            issuedAt: new Date(),
-            validUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
-            shareableLink: `${process.env.FRONTEND_URL}/certificate/${interview._id}`,
-            verificationCode: Math.random()
-              .toString(36)
-              .substring(2, 10)
-              .toUpperCase(),
-          },
-          timeline: [],
-        };
-      }
-
-      await interview.save();
-
       res.json({
         success: true,
-        message: "Interview completed successfully",
+        message: outcome.alreadyCompleted
+          ? "Interview already completed"
+          : "Interview completed successfully",
         data: {
-          interviewId: interview._id,
-          results: interview.results,
+          interviewId: outcome.interview._id,
+          results: outcome.results,
+          report: outcome.report,
           user: {
-            name: interview.userId.name,
-            email: interview.userId.email,
+            name: outcome.interview.userId?.name,
+            email: outcome.interview.userId?.email,
           },
         },
       });
@@ -2035,9 +1973,7 @@ Be encouraging but honest. Provide specific, actionable feedback.`,
     }
   }
 
-  // Get Results
-  // In Interview.controller.js - REPLACE getResults method
-
+  // Get Results - Read from canonical persisted InterviewReport
   async getResults(req, res) {
     try {
       const { interviewId } = req.params;
@@ -2052,7 +1988,6 @@ Be encouraging but honest. Provide specific, actionable feedback.`,
         });
       }
 
-      // If interview is not completed yet, return error
       if (interview.status !== "completed") {
         return res.status(400).json({
           success: false,
@@ -2060,39 +1995,42 @@ Be encouraging but honest. Provide specific, actionable feedback.`,
         });
       }
 
-      // CRITICAL FIX: Check if results exist, if not generate them
-      if (!interview.results || !interview.results.summary) {
-        console.log("Results not found, generating...");
-
-        // Generate results
-        try {
-          const resultsData = await resultsGenerator.generateResults(interview);
-          interview.results = resultsData;
-          await interview.save();
-        } catch (resultsError) {
-          console.error("Results generation error:", resultsError);
-          // Return minimal data structure if generation fails
-          return res.status(500).json({
-            success: false,
-            message: "Failed to generate results",
-            error: resultsError.message,
-          });
-        }
+      let report = null;
+      try {
+        const reportQuery = InterviewReport.findOne({
+          interviewId: interview._id,
+          userId,
+          status: "ready",
+        });
+        report =
+          typeof reportQuery?.lean === "function"
+            ? await reportQuery.lean()
+            : await reportQuery;
+      } catch {
+        report = null;
       }
 
-      // CRITICAL FIX: Return data in the format Results.jsx expects
+      // Recover canonical report if interview was marked completed before report persistence
+      if (!report && !interview.results?.summary) {
+        const finalized = await interviewCompletionService.finalizeInterview({
+          interviewId: interview._id,
+          userId,
+          reason: "recovery",
+        });
+        report = finalized.report;
+      }
+
+      const canonicalResults =
+        report?.canonicalResults || interview.results || {};
+
       res.json({
         success: true,
         data: {
-          // Main results object
-          results: interview.results,
-
-          // Additional metadata
+          results: canonicalResults,
+          report,
           config: interview.config,
           duration: interview.totalDuration || 0,
           completedAt: interview.endTime || new Date(),
-
-          // Optional: Include raw data for debugging
           performance: interview.performance,
           metrics: interview.metrics,
           rounds: interview.rounds,
@@ -2320,6 +2258,12 @@ Be encouraging but honest. Provide specific, actionable feedback.`,
         success: true,
         data: {
           ...session.toObject(),
+          lifecycleState: session.lifecycleState || "IN_PROGRESS",
+          currentQuestionState: session.currentQuestionState || null,
+          interruptionPolicy:
+            session.interruptionPolicy ||
+            (interview.config?.mode === "assessment" ? "assessment" : "practice"),
+          interruptionCount: session.interruptionCount || 0,
           deadlineAt,
           serverTime,
           timeRemaining,

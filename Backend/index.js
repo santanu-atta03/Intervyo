@@ -36,6 +36,7 @@ import replayRoutes from './routes/replay.routes.js';
 import attackPlanRoutes from './routes/attackPlan.routes.js';
 import { dbConnect } from "./config/db.js";
 import logger from "./utils/logger.js";
+import evaluationQueue from "./services/evaluationQueue.service.js";
 import { apiLimiter } from "./middlewares/rateLimiter.js";
 import errorHandler from "./middlewares/error.middleware.js";
 import fileUpload from "express-fileupload";
@@ -118,6 +119,33 @@ app.use(passport.initialize());
 interviewSocket(io);
 dbConnect();
 
+if (process.env.NODE_ENV !== "test") {
+  mongoose.connection.once("open", () => {
+    evaluationQueue.recoverPendingEvaluations().catch((err) => {
+      logger.error("Evaluation queue recovery error:", err);
+    });
+  });
+
+  if (process.env.REDIS_URL) {
+    Promise.all([
+      import("@socket.io/redis-adapter"),
+      import("redis"),
+    ])
+      .then(async ([{ createAdapter }, { createClient }]) => {
+        const pubClient = createClient({ url: process.env.REDIS_URL });
+        const subClient = pubClient.duplicate();
+        await Promise.all([pubClient.connect(), subClient.connect()]);
+        io.adapter(createAdapter(pubClient, subClient));
+        logger.info("Socket.IO Redis adapter enabled");
+      })
+      .catch((err) => {
+        logger.warn("Redis adapter not configured or failed to load; using in-memory adapter", {
+          error: err.message,
+        });
+      });
+  }
+}
+
 app.use('/api/contact', contactRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/account", accountRoutes);
@@ -156,7 +184,9 @@ app.get("/api/health", async (req, res) => {
     environment: process.env.NODE_ENV || "development",
     services: {
       database: "unknown",
-      server: "ok"
+      server: "ok",
+      realtime: "ok",
+      evaluationQueue: evaluationQueue.getMetrics(),
     }
   };
 
