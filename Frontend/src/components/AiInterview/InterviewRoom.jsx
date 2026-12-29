@@ -722,6 +722,64 @@ const ROOM_CSS = `
   transition: width 1s linear;
 }
 
+.ir-answer-clock {
+  min-width: 190px;
+  display: grid;
+  gap: 5px;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 18px;
+  background: rgba(17, 17, 17, .86);
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.ir-answer-clock-label,
+.ir-capture-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ir-answer-clock-track {
+  height: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, .22);
+}
+
+.ir-answer-clock-fill {
+  height: 100%;
+  background: #54d68b;
+  transition: width .25s linear;
+}
+
+.ir-capture-status {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 12px;
+}
+
+.ir-capture-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #aaa;
+}
+
+.ir-capture-dot.is-recording {
+  background: #ff4545;
+  box-shadow: 0 0 0 0 rgba(255, 69, 69, .65);
+  animation: ir-recording-pulse 1.4s infinite;
+}
+
+@keyframes ir-recording-pulse {
+  70% { box-shadow: 0 0 0 8px rgba(255, 69, 69, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 69, 69, 0); }
+}
+
 .ir-metric-list {
   display: grid;
   gap: 8px;
@@ -1423,7 +1481,7 @@ function getTimerClass(timeRemaining, interview) {
 }
 
 const THINKING_TIME_SECONDS = 10;
-const ANSWER_END_SILENCE_MS = 2500;
+const DEFAULT_ANSWER_TIME_SECONDS = 120;
 function MetricRow({ label, value, progress, valueClass = "" }) {
   return (
     <div>
@@ -1498,18 +1556,30 @@ const InterviewRoom = ({ initialStream = null }) => {
 
   const [isListening, setIsListening] = useState(false);
   const [aiSpeaking, setAiSpeaking] = useState(false);
+  const [interviewPhase, setInterviewPhase] = useState("idle");
   const [userTranscript, setUserTranscript] = useState("");
   const userTranscriptRef = useRef("");
   const [questionCountdown, setQuestionCountdown] = useState(null);
+  const [answerSecondsRemaining, setAnswerSecondsRemaining] = useState(null);
+  const [answerTimeLimit, setAnswerTimeLimit] = useState(
+    DEFAULT_ANSWER_TIME_SECONDS,
+  );
+  const [speechRecognitionError, setSpeechRecognitionError] = useState("");
+  const [isRestartingRecognition, setIsRestartingRecognition] = useState(false);
   const [waitingForNextQuestion, setWaitingForNextQuestion] = useState(false);
   const [confidenceScore, setConfidenceScore] = useState(100);
   const recognitionRef = useRef(null);
+  const recognitionRestartTimeoutRef = useRef(null);
+  const recognitionRestartAttemptsRef = useRef(0);
   const transcriptAccumulatorRef = useRef("");
   const shouldRestartRecognition = useRef(false);
   const startListeningRef = useRef(null);
   const autoListenIntervalRef = useRef(null);
+  const answerTimerRef = useRef(null);
+  const answerDeadlineRef = useRef(null);
+  const submitDelayRef = useRef(null);
   const questionCountdownRef = useRef(null);
-  const answerSilenceTimeoutRef = useRef(null);
+  const submitAnswerRef = useRef(null);
 
   const [showCodeEditor, setShowCodeEditor] = useState(false);
   const [code, setCode] = useState("");
@@ -1531,6 +1601,7 @@ const InterviewRoom = ({ initialStream = null }) => {
   const processAudioQueueRef = useRef(null);
   const questionStartTimeRef = useRef(null);
   const answerSubmissionRef = useRef(false);
+  const pendingAnswerSubmitRef = useRef(false);
   const submissionIdRef = useRef("");
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const initializationRequestRef = useRef(0);
@@ -1552,8 +1623,9 @@ const InterviewRoom = ({ initialStream = null }) => {
     window.clearInterval(autoListenIntervalRef.current);
     questionCountdownRef.current = THINKING_TIME_SECONDS;
     setQuestionCountdown(THINKING_TIME_SECONDS);
+    setAnswerSecondsRemaining(null);
     autoListenIntervalRef.current = window.setInterval(() => {
-      const remaining = (questionCountdownRef.current || 1) - 1;
+      const remaining = Math.max(0, (questionCountdownRef.current ?? 1) - 1);
       questionCountdownRef.current = remaining;
 
       if (remaining <= 0) {
@@ -1562,12 +1634,20 @@ const InterviewRoom = ({ initialStream = null }) => {
         questionCountdownRef.current = null;
         setQuestionCountdown(null);
 
-        if (
-          currentQuestionRef.current &&
-          !currentQuestionRef.current.requiresCode &&
-          !userTranscriptRef.current.trim()
-        ) {
-          startListeningRef.current?.();
+        const activeQuestion = currentQuestionRef.current;
+        if (activeQuestion && !activeQuestion.requiresCode) {
+          const timeLimit = Math.max(
+            15,
+            Number(activeQuestion.answerTimeLimitSeconds) ||
+              DEFAULT_ANSWER_TIME_SECONDS,
+          );
+          answerDeadlineRef.current = Date.now() + timeLimit * 1000;
+          setAnswerTimeLimit(timeLimit);
+          setAnswerSecondsRemaining(timeLimit);
+          setInterviewPhase("answering");
+          if (!userTranscriptRef.current.trim()) {
+            startListeningRef.current?.();
+          }
         }
         return;
       }
@@ -1602,8 +1682,9 @@ const InterviewRoom = ({ initialStream = null }) => {
 
   const stopListening = useCallback(() => {
     shouldRestartRecognition.current = false;
-    window.clearTimeout(answerSilenceTimeoutRef.current);
-    answerSilenceTimeoutRef.current = null;
+    window.clearTimeout(recognitionRestartTimeoutRef.current);
+    recognitionRestartTimeoutRef.current = null;
+    setIsRestartingRecognition(false);
 
     try {
       recognitionRef.current?.stop();
@@ -1617,8 +1698,15 @@ const InterviewRoom = ({ initialStream = null }) => {
   const stopAllMedia = useCallback(() => {
     window.clearInterval(autoListenIntervalRef.current);
     autoListenIntervalRef.current = null;
+    window.clearInterval(answerTimerRef.current);
+    answerTimerRef.current = null;
+    window.clearTimeout(submitDelayRef.current);
+    submitDelayRef.current = null;
+    pendingAnswerSubmitRef.current = false;
     questionCountdownRef.current = null;
-    window.clearTimeout(answerSilenceTimeoutRef.current);
+    answerDeadlineRef.current = null;
+    window.clearTimeout(recognitionRestartTimeoutRef.current);
+    recognitionRestartTimeoutRef.current = null;
     audioQueueRef.current = [];
 
     if (streamRef.current) {
@@ -2094,6 +2182,44 @@ const InterviewRoom = ({ initialStream = null }) => {
   }, [deadlineAt, handleTimeUp, sessionStatus]);
 
   useEffect(() => {
+    if (sessionStatus !== "active" || interviewPhase !== "answering") {
+      if (answerTimerRef.current) {
+        window.clearInterval(answerTimerRef.current);
+        answerTimerRef.current = null;
+      }
+      return undefined;
+    }
+
+    answerTimerRef.current = window.setInterval(() => {
+      if (!answerDeadlineRef.current) return;
+      const remaining = Math.max(
+        0,
+        Math.ceil((answerDeadlineRef.current - Date.now()) / 1000),
+      );
+      setAnswerSecondsRemaining(remaining);
+
+      if (remaining === 0) {
+        window.clearInterval(answerTimerRef.current);
+        answerTimerRef.current = null;
+        stopListening();
+        pendingAnswerSubmitRef.current = true;
+        setInterviewPhase("submitting");
+        submitDelayRef.current = window.setTimeout(() => {
+          submitDelayRef.current = null;
+          if (pendingAnswerSubmitRef.current) submitAnswerRef.current?.();
+        }, 350);
+      }
+    }, 250);
+
+    return () => {
+      if (answerTimerRef.current) {
+        window.clearInterval(answerTimerRef.current);
+        answerTimerRef.current = null;
+      }
+    };
+  }, [interviewPhase, sessionStatus, stopListening]);
+
+  useEffect(() => {
     const SpeechRecognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -2111,6 +2237,9 @@ const InterviewRoom = ({ initialStream = null }) => {
 
     recognition.onstart = () => {
       setIsListening(true);
+      setIsRestartingRecognition(false);
+      setSpeechRecognitionError("");
+      recognitionRestartAttemptsRef.current = 0;
     };
 
     recognition.onresult = (event) => {
@@ -2140,42 +2269,58 @@ const InterviewRoom = ({ initialStream = null }) => {
       );
       userTranscriptRef.current =
         `${transcriptAccumulatorRef.current}${interim}`;
-
-      const transcript =
-        `${transcriptAccumulatorRef.current}${interim}`.trim();
-      if (transcript.length >= 5) {
-        window.clearTimeout(answerSilenceTimeoutRef.current);
-        answerSilenceTimeoutRef.current = window.setTimeout(() => {
-          stopListening();
-        }, ANSWER_END_SILENCE_MS);
-      }
     };
 
     recognition.onerror = (event) => {
       console.error("Speech recognition error:", event.error);
 
-      if (event.error === "not-allowed") {
-        addNotification("Microphone access was denied.", "error");
+      if (
+        event.error === "not-allowed" ||
+        event.error === "service-not-allowed" ||
+        event.error === "audio-capture"
+      ) {
+        const message =
+          event.error === "audio-capture"
+            ? "The microphone is unavailable. Check that it is connected and not being used exclusively by another app."
+            : "Microphone access was denied. Allow microphone access in your browser and retry.";
+        setSpeechRecognitionError(message);
+        addNotification(message, "error");
         shouldRestartRecognition.current = false;
+        setIsListening(false);
+        setIsRestartingRecognition(false);
       }
-
-      setIsListening(false);
     };
 
     recognition.onend = () => {
       if (shouldRestartRecognition.current) {
-        window.setTimeout(() => {
+        setIsRestartingRecognition(true);
+        recognitionRestartTimeoutRef.current = window.setTimeout(() => {
           if (!shouldRestartRecognition.current) return;
 
           try {
+            recognitionRestartAttemptsRef.current += 1;
             recognition.start();
-          } catch {
+          } catch (error) {
+            if (recognitionRestartAttemptsRef.current < 8) {
+              recognitionRestartTimeoutRef.current = window.setTimeout(
+                () => recognition.onend?.(),
+                Math.min(250 * recognitionRestartAttemptsRef.current, 1500),
+              );
+              return;
+            }
+
+            console.error("Could not resume speech recognition:", error);
             shouldRestartRecognition.current = false;
             setIsListening(false);
+            setIsRestartingRecognition(false);
+            setSpeechRecognitionError(
+              "Speech recognition stopped. Retry the microphone or type your answer.",
+            );
           }
-        }, 100);
+        }, 250);
       } else {
         setIsListening(false);
+        setIsRestartingRecognition(false);
       }
     };
 
@@ -2189,6 +2334,7 @@ const InterviewRoom = ({ initialStream = null }) => {
       } catch {
         // Recognition may already be stopped.
       }
+      window.clearTimeout(recognitionRestartTimeoutRef.current);
     };
   }, [addNotification, stopListening]);
 
@@ -2201,8 +2347,12 @@ const InterviewRoom = ({ initialStream = null }) => {
 
     const utterance = new SpeechSynthesisUtterance(text);
 
-    utterance.rate = 0.9;
+    utterance.rate = 0.86;
     utterance.pitch = 1;
+    const englishVoice = window.speechSynthesis
+      .getVoices()
+      .find((voice) => voice.lang?.toLowerCase().startsWith("en"));
+    if (englishVoice) utterance.voice = englishVoice;
 
     utterance.onend = () => {
       setAiSpeaking(false);
@@ -2231,6 +2381,9 @@ const InterviewRoom = ({ initialStream = null }) => {
         const blob = new Blob([byteArray], { type: "audio/mpeg" });
         const url = URL.createObjectURL(blob);
         audio = new Audio(url);
+        audio.preload = "auto";
+        audio.volume = 1;
+        audio.playbackRate = 0.9;
 
         releaseCurrentAudio();
         currentAudioRef.current = audio;
@@ -2270,6 +2423,7 @@ const InterviewRoom = ({ initialStream = null }) => {
           if (!data) continue;
 
           setAiSpeaking(true);
+          if (data.type === "question") setInterviewPhase("speaking");
           try {
             if (data.hasAudio && data.audioBase64) {
               await playAudioFromBase64(data.audioBase64);
@@ -2283,6 +2437,8 @@ const InterviewRoom = ({ initialStream = null }) => {
 
           if (data.type === "question" && !data.requiresCode) {
             scheduleAutoListen();
+          } else if (data.type === "question") {
+            setInterviewPhase("answering");
           }
         }
       } finally {
@@ -2314,8 +2470,14 @@ const InterviewRoom = ({ initialStream = null }) => {
       if (data.type === "question") {
         window.clearInterval(autoListenIntervalRef.current);
         autoListenIntervalRef.current = null;
+        window.clearInterval(answerTimerRef.current);
+        answerTimerRef.current = null;
+        answerDeadlineRef.current = null;
         questionCountdownRef.current = null;
         setQuestionCountdown(null);
+        setAnswerSecondsRemaining(null);
+        setSpeechRecognitionError("");
+        setInterviewPhase(data.requiresCode ? "coding" : "speaking");
         setWaitingForNextQuestion(false);
         const nextQuestion = {
           message: data.message,
@@ -2323,6 +2485,8 @@ const InterviewRoom = ({ initialStream = null }) => {
           requiresCode: data.requiresCode,
           questionIndex: data.questionIndex,
           codingChallenge: data.codingChallenge || null,
+          answerTimeLimitSeconds:
+            data.answerTimeLimitSeconds || DEFAULT_ANSWER_TIME_SECONDS,
         };
         const sameQuestion =
           currentQuestionRef.current?.questionIndex ===
@@ -2620,12 +2784,21 @@ const InterviewRoom = ({ initialStream = null }) => {
     try {
       transcriptAccumulatorRef.current = userTranscriptRef.current;
       setUserTranscript(userTranscriptRef.current);
-      window.clearTimeout(answerSilenceTimeoutRef.current);
+      setSpeechRecognitionError("");
+      recognitionRestartAttemptsRef.current = 0;
+      window.clearTimeout(recognitionRestartTimeoutRef.current);
+      recognitionRestartTimeoutRef.current = null;
       shouldRestartRecognition.current = true;
       recognitionRef.current.start();
     } catch (error) {
       console.error("Failed to start recognition:", error);
-      addNotification("Unable to start speech recognition.", "error");
+      shouldRestartRecognition.current = false;
+      setIsListening(false);
+      setIsRestartingRecognition(false);
+      const message =
+        "Unable to start speech recognition. Check microphone permissions or type your answer instead.";
+      setSpeechRecognitionError(message);
+      addNotification(message, "error");
     }
   }, [
     addNotification,
@@ -2639,7 +2812,8 @@ const InterviewRoom = ({ initialStream = null }) => {
     startListeningRef.current = startListening;
   }, [startListening]);
 
-  const handleSubmitAnswer = useCallback(() => {
+  const submitAnswerRequest = useCallback(() => {
+    pendingAnswerSubmitRef.current = false;
     if (answerSubmissionRef.current) return;
 
     const answer =
@@ -2648,18 +2822,24 @@ const InterviewRoom = ({ initialStream = null }) => {
       userTranscript.trim();
 
     if (!answer.trim()) {
+      setInterviewPhase("answering");
       addNotification("Please provide an answer before submitting.", "error");
       return;
     }
 
     if (!socket || !session || !currentQuestion) {
+      setInterviewPhase("answering");
       addNotification("The interview connection is not ready.", "error");
       return;
     }
 
     stopListening();
+    window.clearInterval(answerTimerRef.current);
+    answerTimerRef.current = null;
+    answerDeadlineRef.current = null;
     answerSubmissionRef.current = true;
     setIsSubmittingAnswer(true);
+    setInterviewPhase("submitting");
     setCurrentMessage("Processing your answer...");
     if (!submissionIdRef.current) {
       submissionIdRef.current =
@@ -2683,12 +2863,24 @@ const InterviewRoom = ({ initialStream = null }) => {
         setIsSubmittingAnswer(false);
 
         if (timeoutError || !response?.success) {
+          setInterviewPhase("coding");
+          if (answerSecondsRemaining > 0) {
+            answerDeadlineRef.current =
+              Date.now() + answerSecondsRemaining * 1000;
+          }
           addNotification(
             response?.message ||
               "Answer could not be saved. Your response is still available; try submitting again.",
             "error",
           );
           return;
+        }
+
+        if (response.duplicate) {
+          socket.emit("candidate-ready", {
+            sessionId: session._id,
+            interviewId,
+          });
         }
 
         setUserTranscript("");
@@ -2698,6 +2890,8 @@ const InterviewRoom = ({ initialStream = null }) => {
         currentQuestionRef.current = null;
         setCurrentQuestion(null);
         setWaitingForNextQuestion(true);
+        setInterviewPhase("waiting");
+        setAnswerSecondsRemaining(null);
         addNotification("Answer saved.", "success");
       },
     );
@@ -2709,7 +2903,30 @@ const InterviewRoom = ({ initialStream = null }) => {
     socket,
     stopListening,
     userTranscript,
+    answerSecondsRemaining,
   ]);
+
+  const handleSubmitAnswer = useCallback(() => {
+    if (answerSubmissionRef.current || pendingAnswerSubmitRef.current) return;
+
+    pendingAnswerSubmitRef.current = true;
+    stopListening();
+    window.clearInterval(answerTimerRef.current);
+    answerTimerRef.current = null;
+    answerDeadlineRef.current = null;
+    setInterviewPhase("submitting");
+
+    submitDelayRef.current = window.setTimeout(() => {
+      submitDelayRef.current = null;
+      if (pendingAnswerSubmitRef.current) {
+        submitAnswerRef.current?.();
+      }
+    }, 350);
+  }, [stopListening]);
+
+  useEffect(() => {
+    submitAnswerRef.current = submitAnswerRequest;
+  }, [submitAnswerRequest]);
 
   const handleRunCode = useCallback(() => {
     if (!socket || !session || !currentQuestion) {
@@ -3058,11 +3275,17 @@ const InterviewRoom = ({ initialStream = null }) => {
               )}
             </div>
 
-            {isListening && userTranscript && !showCodeEditor && (
+            {interviewPhase === "answering" &&
+              userTranscript &&
+              !showCodeEditor && (
               <div className="ir-transcript">
                 <div className="ir-transcript-header">
                   <Mic size={15} />
-                  Live response
+                  {isRestartingRecognition
+                    ? "Reconnecting microphone"
+                    : isListening
+                      ? "Live response"
+                      : "Captured response"}
                 </div>
 
                 <p>{userTranscript}</p>
@@ -3398,15 +3621,74 @@ const InterviewRoom = ({ initialStream = null }) => {
 
             {sessionStatus === "active" && !showCodeEditor && (
               <div className="ir-controls">
+                {currentQuestion &&
+                  !currentQuestion.requiresCode &&
+                  ["answering", "submitting"].includes(interviewPhase) && (
+                    <>
+                      <div className="ir-capture-status" role="status" aria-live="polite">
+                        <span
+                          className={`ir-capture-dot ${
+                            isListening && interviewPhase === "answering"
+                              ? "is-recording"
+                              : ""
+                          }`}
+                        />
+                        {interviewPhase === "submitting"
+                          ? "Submitting answer"
+                          : isRestartingRecognition
+                            ? "Reconnecting mic"
+                            : isListening
+                              ? "Capturing answer"
+                              : !speechRecognitionAvailable
+                                ? "Type your answer"
+                                : isAudioOn
+                                  ? "Mic paused · type or resume"
+                                  : "Mic off · type or turn it on"}
+                      </div>
+                      {answerSecondsRemaining !== null && (
+                        <div
+                          className="ir-answer-clock"
+                          role="timer"
+                          aria-label={`Time to answer: ${formatSeconds(
+                            answerSecondsRemaining,
+                          )}`}
+                        >
+                          <div className="ir-answer-clock-label">
+                            <Clock3 size={14} />
+                            Time to answer
+                            <strong>
+                              {formatSeconds(answerSecondsRemaining)}
+                            </strong>
+                          </div>
+                          <div
+                            className="ir-answer-clock-track"
+                            aria-hidden="true"
+                          >
+                            <div
+                              className="ir-answer-clock-fill"
+                              style={{
+                                width: `${
+                                  (answerSecondsRemaining /
+                                    answerTimeLimit) *
+                                  100
+                                }%`,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+
                 {questionCountdown !== null && (
                   <div
                     className="ir-countdown"
                     role="status"
                     aria-live="polite"
-                    aria-label={`Recording starts in ${questionCountdown} seconds`}
+                    aria-label={`Thinking time: ${questionCountdown} seconds`}
                   >
                     <span>
-                      Recording starts in <strong>{questionCountdown}</strong>
+                      Thinking time · <strong>{questionCountdown}s</strong>
                     </span>
                     <div
                       className="ir-countdown-track"
@@ -3436,7 +3718,8 @@ const InterviewRoom = ({ initialStream = null }) => {
                 {currentQuestion &&
                   !currentQuestion.requiresCode &&
                   !isListening &&
-                  !aiSpeaking && (
+                  !aiSpeaking &&
+                  interviewPhase === "answering" && (
                     <button
                       type="button"
                       className="ir-action"
@@ -3454,17 +3737,19 @@ const InterviewRoom = ({ initialStream = null }) => {
                 {isListening && (
                   <button
                     type="button"
-                    className="ir-action ir-action-finish"
-                    onClick={stopListening}
+                    className="ir-action ir-action-submit"
+                    onClick={handleSubmitAnswer}
                     disabled={isSubmittingAnswer}
                   >
-                    <Check size={16} />
-                    Finish answer
+                    <Send size={16} />
+                    {isSubmittingAnswer ? "Submitting..." : "Finish & submit"}
                   </button>
                 )}
 
                 {!isListening &&
+                !isRestartingRecognition &&
                   currentQuestion &&
+                interviewPhase === "answering" &&
                   userTranscript.trim().length > 0 && (
                     <button
                       type="button"
@@ -3473,7 +3758,7 @@ const InterviewRoom = ({ initialStream = null }) => {
                       disabled={isSubmittingAnswer}
                     >
                       <Send size={16} />
-                      {isSubmittingAnswer ? "Saving..." : "Review & submit"}
+                      {isSubmittingAnswer ? "Submitting..." : "Submit answer"}
                     </button>
                   )}
 
@@ -3579,9 +3864,16 @@ const InterviewRoom = ({ initialStream = null }) => {
                     />
                     <div className="ir-answer-hint" id="answer-draft-hint">
                       {speechRecognitionAvailable
-                        ? "Your answer is not submitted automatically. You can edit it before submitting."
+                        ? `Your answer is captured live for up to ${Math.ceil(
+                            answerTimeLimit / 60,
+                          )} minute(s). Silence will not stop recording; finish and submit when you are ready.`
                         : "Speech recognition is not available in this browser. You can type your answer here."}
                     </div>
+                    {speechRecognitionError && (
+                      <div className="ir-answer-hint" role="alert">
+                        {speechRecognitionError}
+                      </div>
+                    )}
                   </section>
                 )}
 

@@ -245,6 +245,7 @@ describe("interview socket startup", () => {
       questionType: "technical",
       questionIndex: 0,
       requiresCode: false,
+      answerTimeLimitSeconds: 120,
     });
     expect(session.save).toHaveBeenCalled();
   });

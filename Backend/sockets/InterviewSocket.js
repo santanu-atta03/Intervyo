@@ -1578,6 +1578,8 @@ async function askNextQuestion(socket, session, interview, io) {
         questionType: nextCategory,
         questionIndex,
         requiresCode,
+        answerTimeLimitSeconds:
+          Number(nextQuestion.metadata?.timeLimit) || 120,
         codingChallenge: nextQuestion.codingChallenge || null,
         timestamp: new Date(),
       },
@@ -1963,6 +1965,8 @@ export default (io) => {
             questionType: questionCategory,
             questionIndex,
             requiresCode: questionCategory === "coding",
+            answerTimeLimitSeconds:
+              Number(questions[questionIndex]?.metadata?.timeLimit) || 120,
             codingChallenge:
               questions[questionIndex]?.codingChallenge || null,
           });
